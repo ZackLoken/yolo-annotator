@@ -23,14 +23,7 @@ env/
 # OS
 .DS_Store
 Thumbs.db
-CSV_text_file_converter.ipynb
 /backups
-
-# Local design docs and plans, not published
-/docs
-
-# Scratch git worktrees used for parallel subagent-driven development
-/.worktrees
 
 # PyInstaller build output
 /packaging/build

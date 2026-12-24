@@ -45,7 +45,7 @@ pytest -q
 ### Requirements
 
 - Python 3.14+
-- Pillow ≥ 9.0
+- Pillow ≥ 9.1
 - CustomTkinter ≥ 5.0
 - Shapely ≥ 2.0
 
