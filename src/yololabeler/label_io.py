@@ -80,7 +80,7 @@ def _parse_line(line, index, kind, img_w, img_h, with_conf):
         class_id = int(parts[0])
         confidence = float(parts[1]) if with_conf else None
         vals = [float(v) for v in parts[head:]]
-    except ValueError, IndexError:
+    except (ValueError, IndexError):
         return None
     if kind == "box":
         if len(vals) != 4:
