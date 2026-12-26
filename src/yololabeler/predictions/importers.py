@@ -57,7 +57,7 @@ class ImportResult:
 
 
 def _image_index(image_folder):
-    """stem -> (width, height, orientation) for every image in the folder."""
+    """Stem -> (width, height, orientation) for every image in the folder."""
     index: dict[str, tuple[int, int, int]] = {}
     for name in sorted(os.listdir(image_folder)):
         if is_image_file(name):

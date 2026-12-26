@@ -131,7 +131,7 @@ def _source_dirs(source_root, fmt):
 
 
 def _collisions(source_stems):
-    """stem -> sorted rel_paths, for every stem found under more than one
+    """Stem -> sorted rel_paths, for every stem found under more than one
     source folder.
     """
     seen: dict[str, list[str]] = {}

@@ -180,7 +180,8 @@ class TestPlaceLabel:
 
 class TestCachedFontStaleInterpreter:
     """A cached Font is bound to the Tk interpreter live when it was built; a
-    stale one (its interpreter torn down) must be rebuilt, not raise."""
+    stale one (its interpreter torn down) must be rebuilt, not raise.
+    """
 
     FONT = ("Arial", 11, "bold")
 

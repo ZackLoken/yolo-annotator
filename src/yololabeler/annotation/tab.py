@@ -82,7 +82,7 @@ LEGEND_BORDER = "#444444"
 
 
 def _clamp_delta(delta, lo, hi):
-    """delta held within [lo, hi]; unclamped when lo exceeds hi, a shape too
+    """Delta held within [lo, hi]; unclamped when lo exceeds hi, a shape too
     large to fit.
     """
     if lo > hi:
