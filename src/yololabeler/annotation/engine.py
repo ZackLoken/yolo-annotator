@@ -1,6 +1,4 @@
-"""AnnotationEngine: headless CRUD, undo/redo and save over the current
-Document.
-"""
+"""AnnotationEngine: headless CRUD, undo/redo and save over the current Document."""
 
 import os
 
@@ -17,9 +15,7 @@ MIN_POLYGON_AREA = 9
 
 
 def polygon_is_degenerate(points):
-    """Whether a polygon has under three vertices or less than MIN_POLYGON_AREA
-    of area.
-    """
+    """Whether a polygon has under three vertices or less than MIN_POLYGON_AREA of area."""
     return len(points) < 3 or polygon_area(points) < MIN_POLYGON_AREA
 
 
@@ -27,6 +23,7 @@ class AnnotationEngine:
     """Annotation logic over AppState, with no GUI dependency."""
 
     def __init__(self, state: AppState):
+        """Work on state, which the caller keeps and may change in between."""
         self.state = state
 
     # ── Spatial index ──────────────────────────────────────────────────────
@@ -36,9 +33,7 @@ class AnnotationEngine:
         self.state._poly_bboxes_dirty = True
 
     def ensure_poly_bboxes(self):
-        """Rebuild the polygon bounding-box cache, keyed by annotation id, if
-        stale.
-        """
+        """Rebuild the polygon bounding-box cache, keyed by annotation id, if stale."""
         s = self.state
         if not s._poly_bboxes_dirty:
             return
@@ -119,8 +114,9 @@ class AnnotationEngine:
         return a
 
     def close_current_polygon(self):
-        """Finalize the in-progress polygon, clamped to image bounds; None and
-        discarded if degenerate.
+        """Turn the in-progress polygon, clamped to the image, into an annotation and return it.
+
+        A degenerate one is discarded and None returned.
         """
         s = self.state
         clamped = [
@@ -155,9 +151,11 @@ class AnnotationEngine:
         self.state.document.replace(ann_id, class_id=int(class_id))
 
     def link_prediction(self, ann_id, prediction_id):
-        """Store prediction_id on an annotation that has none, so it stays
-        paired with that prediction through later class and geometry edits;
-        caller pushes undo first. An existing prediction_id is never replaced.
+        """Store prediction_id on an annotation that has none.
+
+        It then stays paired with that prediction through later class and
+        geometry edits. An existing prediction_id is never replaced. The caller
+        pushes undo first.
         """
         document = self.state.document
         if document.get(ann_id).prediction_id is None:
@@ -166,9 +164,7 @@ class AnnotationEngine:
     # ── I/O ────────────────────────────────────────────────────────────────
 
     def label_paths(self):
-        """Return the (detect, segment, sidecar) file paths for the current
-        image.
-        """
+        """Return the (detect, segment, sidecar) file paths for the current image."""
         s = self.state
         stem = os.path.splitext(s.images[s.index])[0]
         return (
@@ -178,9 +174,7 @@ class AnnotationEngine:
         )
 
     def save(self):
-        """Write labels and sidecar for the current image; returns None or an
-        error message.
-        """
+        """Write labels and sidecar for the current image; returns None or an error message."""
         s = self.state
         if s.document is None or not s.images:
             return "No image loaded"

@@ -1,6 +1,4 @@
-"""Convert external prediction files into the canonical on-disk layout (spec
-4.2).
-"""
+"""Convert external prediction files into the canonical on-disk layout."""
 
 from __future__ import annotations
 
@@ -23,7 +21,7 @@ FORMATS = ("yololabeler", "ultralytics_txt", "bur_detect_json")
 
 @dataclass
 class ImportResult:
-    """What an import wrote, skipped and rejected, for the banner."""
+    """What an import wrote, skipped and rejected, for the console."""
 
     files_written: int = 0
     files_skipped: list[str] = field(default_factory=list)
@@ -32,9 +30,7 @@ class ImportResult:
     files_removed: int = 0
 
     def summary(self):
-        """One-line human-readable summary of the import, for the status
-        banner.
-        """
+        """One-line human-readable summary of the import, for the console."""
         parts = [f"Imported predictions for {self.files_written} images"]
         if self.files_skipped:
             parts.append(
@@ -57,7 +53,7 @@ class ImportResult:
 
 
 def _image_index(image_folder):
-    """Stem -> (width, height, orientation) for every image in the folder."""
+    """Map stem to (width, height, orientation) for every image in the folder."""
     index: dict[str, tuple[int, int, int]] = {}
     for name in sorted(os.listdir(image_folder)):
         if is_image_file(name):
@@ -68,26 +64,21 @@ def _image_index(image_folder):
 
 
 def _detect_line(class_id, conf, x1, y1, x2, y2, w, h):
-    """Format one canonical detect prediction line with confidence in column
-    two.
-    """
+    """Format one canonical detect prediction line with confidence in column two."""
     return format_detect_line(x1, y1, x2, y2, class_id, w, h).replace(
         f"{class_id} ", f"{class_id} {conf:.6f} ", 1
     )
 
 
 def _segment_line(class_id, conf, points, w, h):
-    """Format one canonical segment prediction line with confidence in column
-    two.
-    """
+    """Format one canonical segment prediction line with confidence in column two."""
     return format_segment_line(points, class_id, w, h).replace(
         f"{class_id} ", f"{class_id} {conf:.6f} ", 1
     )
 
 
 def _convert_bur_json(path, class_id, w, h):
-    """Convert one bur_detect_json file's pixel boxes into canonical detect
-    lines.
+    """Convert one bur_detect_json file's pixel boxes into canonical detect lines.
 
     A file whose boxes and scores lists differ in length converts the pairs it
     has and reports the unpaired remainder as rejected rather than truncating
@@ -106,9 +97,7 @@ def _convert_bur_json(path, class_id, w, h):
 
 
 def _convert_ultralytics(path, w, h):
-    """Convert one Ultralytics save_txt(save_conf=True) file, moving confidence
-    to column two.
-    """
+    """Convert one Ultralytics save_txt(save_conf=True) file, moving confidence to column two."""
     detect, segment, rejected, confidences = [], [], 0, []
     with open(path, encoding="utf-8") as f:
         for raw in f:
@@ -143,9 +132,7 @@ def _convert_ultralytics(path, w, h):
 
 
 def _convert_yololabeler(source_dir, stem, w, h):
-    """Re-format one stem's canonical-layout detect and segment prediction
-    files.
-    """
+    """Re-format one stem's canonical-layout detect and segment prediction files."""
     out = {}
     rejected = 0
     confidences = []
@@ -170,9 +157,7 @@ def _convert_yololabeler(source_dir, stem, w, h):
 
 
 def _source_stems(source_dir, fmt):
-    """List (stem, filename) pairs of source files to convert, for the given
-    format.
-    """
+    """List (stem, filename) pairs of source files to convert, for the given format."""
     if fmt == "yololabeler":
         stems = set()
         for sub in ("detect", "segment"):
@@ -195,9 +180,7 @@ def _source_stems(source_dir, fmt):
 def import_predictions(
     source_dir, image_folder, fmt, model_name, class_id, user
 ):
-    """Convert source files into image_folder/predictions and write the
-    manifest.
-    """
+    """Convert source files into image_folder/predictions and write the manifest."""
     if fmt not in FORMATS:
         raise ValueError(
             f"Unknown prediction format {fmt!r}; choose one of {FORMATS}"

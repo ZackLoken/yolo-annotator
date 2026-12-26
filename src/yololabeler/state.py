@@ -5,6 +5,7 @@ class AppState:
     """Owns all annotation and review data.  No GUI, no rendering, no I/O."""
 
     def __init__(self):
+        """Start with no folder open, polygon mode and every filter at "all"."""
         # ── Paths ──
         self.image_folder = ""
         self.labels_dir = ""

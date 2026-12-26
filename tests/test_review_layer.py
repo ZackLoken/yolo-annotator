@@ -1,6 +1,4 @@
-"""Tests for yololabeler.review.layer on a real Tk canvas; skipped without a
-display.
-"""
+"""Tests for yololabeler.review.layer on a real Tk canvas; skipped without a display."""
 
 import tkinter as tk
 
@@ -40,7 +38,7 @@ def ident(ix, iy):
     return ix, iy
 
 
-def red(class_id):
+def red(_class_id):
     return "#FF0000"
 
 
@@ -66,9 +64,7 @@ def texts(canvas):
 
 
 def label_texts(canvas):
-    """Distinct label strings, ignoring the badge and the halo copies of each
-    label.
-    """
+    """Distinct label strings, ignoring the badge and the halo copies of each label."""
     badge = {
         canvas.itemcget(i, "text")
         for i in canvas.find_withtag("badge")
@@ -78,9 +74,7 @@ def label_texts(canvas):
 
 
 def label_fills(canvas, tag=None):
-    """Distinct label fills, ignoring the badge and the black halo copies of
-    each label.
-    """
+    """Distinct label fills, ignoring the badge and the black halo copies of each label."""
     badge = set(canvas.find_withtag("badge"))
     items = canvas.find_withtag(tag) if tag else canvas.find_all()
     return {

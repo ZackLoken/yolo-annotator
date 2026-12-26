@@ -14,9 +14,7 @@ from yololabeler.label_io import write_json_atomic
 
 
 def read_json_or_quarantine(path):
-    """Return (data, None); (None, None) if missing; (None, moved_path) if
-    corrupt.
-    """
+    """Return (data, None); (None, None) if missing; (None, moved_path) if corrupt."""
     path = str(path)
     if not os.path.exists(path):
         return None, None
@@ -34,6 +32,11 @@ class AnnotationStats:
     """Image status, blind flags, completion records and session history."""
 
     def __init__(self, data=None):
+        """Hold data, filling in the sections it lacks.
+
+        The old per-image "images" section is dropped, its completed images
+        kept as image statuses.
+        """
         self.data = data or {}
         self.data.setdefault("sessions", [])
         self.data.setdefault("image_status", {})
@@ -47,9 +50,7 @@ class AnnotationStats:
 
     @classmethod
     def load(cls, path):
-        """Read stats from path, quarantining a corrupt file, and return
-        (instance, moved_path).
-        """
+        """Read stats from path, quarantining a corrupt file, and return (instance, moved_path)."""
         data, moved = read_json_or_quarantine(path)
         return cls(data), moved
 
@@ -89,9 +90,7 @@ class AnnotationStats:
     def set_completion(
         self, name, by, blind, annotation_count, model, open_flags
     ):
-        """Record a completion entry: author, timestamp, blind flag, counts,
-        model, open flags.
-        """
+        """Record a completion entry: author, timestamp, blind flag, counts, model, open flags."""
         self.data["completion"][name] = {
             "by": by,
             "at": datetime.datetime.now().isoformat(timespec="seconds"),

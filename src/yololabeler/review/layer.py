@@ -1,19 +1,18 @@
-"""Draw the prediction layer and the focused pair on the annotate canvas (spec
-4.5).
+"""Draw the prediction layer and the focused pair on the annotate canvas.
 
 An annotation is drawn solid and a prediction dashed, so line style says whose
 shape it is. While predictions are shown on an image that has them, every
-shape's outline is coloured by its review status (state.shape_statuses);
-otherwise by its class. A shape's label text is always its class colour, so
+shape's outline is colored by its review status (state.shape_statuses);
+otherwise by its class. A shape's label text is always its class color, so
 class identity stays readable while the outline carries the status. The review
 focus is marked by a highlighter-blue halo under every shape of the focused
-item, its prediction and its annotation alike, rather than by recolouring it.
+item, its prediction and its annotation alike, rather than by recoloring it.
 Needs a Tk canvas; not headless.
 """
 
 from __future__ import annotations
 
-import tkinter.font as tkFont
+import tkinter.font as tkfont
 from dataclasses import dataclass
 
 from yololabeler.rendering import place_label, rounded_rect
@@ -35,9 +34,7 @@ FLAG_MARK = "?"
 
 
 def label_text(class_id, class_names, flagged, confidence=None):
-    """The label a shape is drawn with: "id: name", the confidence when given,
-    the flag mark when flagged.
-    """
+    """Build a shape's label: "id: name", any confidence given, the flag mark when flagged."""
     text = f"{class_id}: {class_names.get(class_id, str(class_id))}"
     if confidence is not None:
         text += f" ({confidence:.2f})"
@@ -47,19 +44,16 @@ def label_text(class_id, class_names, flagged, confidence=None):
 
 
 def status_colors_active(state):
-    """The id-to-status map to colour shapes by, or None when they keep class
-    colours.
+    """Return the id-to-status map to color shapes by, or None when they keep class colors.
 
     Hiding predictions does not change it: the toggle governs whether the
-    model's boxes are drawn, not how an annotation under review is coloured.
+    model's boxes are drawn, not how an annotation under review is colored.
     """
     return state.shape_statuses
 
 
 def status_color(statuses, shape_id):
-    """The status colour for a shape id, treating an id with no entry as not
-    reviewed.
-    """
+    """Return a shape id's status color, treating an id with no entry as not reviewed."""
     return STATUS_COLORS.get(
         statuses.get(shape_id), STATUS_COLORS["not_reviewed"]
     )
@@ -127,10 +121,9 @@ def draw_prediction_layer(
     line_w=2,
     class_filter="all",
 ):
-    """Draw predictions, the focused item and the badge; the focus and every FP
-    get a label.
+    """Draw predictions, the focused item and the badge; the focus and every FP get a label.
 
-    class_color, when given, maps a class id to that class's hex colour.
+    class_color, when given, maps a class id to that class's hex color.
     placed_labels, when given, is the render pass's shared list of label boxes
     for place_label collision avoidance. line_w is the outline width the caller
     draws annotations with at the current zoom. class_filter is a class id the
@@ -283,7 +276,7 @@ def draw_prediction_layer(
             and focused.annotation.id in state.flag_markers
         ):
             text += "  flagged"
-        bfnt = tkFont.Font(family=font_family, size=14, weight="bold")
+        bfnt = tkfont.Font(family=font_family, size=14, weight="bold")
         tw, th = bfnt.measure(text), bfnt.metrics("linespace")
         cw = canvas.winfo_width() or 800
         bx, by = cw - tw - 20, 10

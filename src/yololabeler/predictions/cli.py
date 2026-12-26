@@ -1,5 +1,4 @@
-"""`yololabeler-import`: batch-import a prediction tree into an image tree,
-headless.
+"""`yololabeler-import`: batch-import a prediction tree into an image tree, headless.
 
 Imports nothing from Tk or CustomTkinter, directly or transitively, so a batch
 conversion runs on a machine with no display.
@@ -20,9 +19,7 @@ def _display(rel_path):
 
 
 def _is_within(child, parent):
-    """True when child is parent or lives underneath it, case-insensitively on
-    Windows.
-    """
+    """Whether child is parent or lives underneath it, case-insensitively on Windows."""
     child, parent = os.path.normcase(child), os.path.normcase(parent)
     try:
         return os.path.commonpath([child, parent]) == parent
@@ -31,9 +28,7 @@ def _is_within(child, parent):
 
 
 def _print_plan(plan):
-    """Print the pairing table, both unmatched lists and any cross-folder stem
-    collisions.
-    """
+    """Print the pairing table, both unmatched lists and any cross-folder stem collisions."""
     print(f"Source root: {plan.source_root}")
     print(f"Images root: {plan.images_root}")
     print(f"Format:      {plan.fmt}")
@@ -75,9 +70,7 @@ def _print_plan(plan):
 
 
 def _build_parser():
-    """Build the argument parser; dry run is the default and --write is the
-    real run.
-    """
+    """Build the argument parser; dry run is the default and --write is the real run."""
     parser = argparse.ArgumentParser(
         prog="yololabeler-import",
         description="Batch-import a tree of prediction folders into the "
@@ -129,9 +122,7 @@ def _build_parser():
 
 
 def main(argv=None):
-    """Plan the pairing, print it, and import when --write was given. Returns
-    an exit code.
-    """
+    """Plan the pairing, print it, and import when --write was given. Returns an exit code."""
     parser = _build_parser()
     args = parser.parse_args(argv)
     source_root = os.path.realpath(args.source_root)

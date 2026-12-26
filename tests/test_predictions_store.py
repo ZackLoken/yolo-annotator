@@ -1,6 +1,4 @@
-"""Tests for yololabeler.predictions.store, prediction ids, loading and
-manifest.
-"""
+"""Tests for yololabeler.predictions.store, prediction ids, loading and manifest."""
 
 import hashlib
 

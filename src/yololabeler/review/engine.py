@@ -53,17 +53,16 @@ class QueueItem:
 
 
 def _split_predictions(predictions):
-    """Split a Prediction list into (box list, polygon list), original order
-    kept.
-    """
+    """Split a Prediction list into (box list, polygon list), original order kept."""
     boxes = [p for p in predictions if p.kind == "box"]
     polys = [p for p in predictions if p.kind == "polygon"]
     return boxes, polys
 
 
 def _links(document, pboxes, ppolys):
-    """The (annotation, prediction) index pairs an annotation's
-    prediction_id names, in compute_matches's index space.
+    """List the (annotation, prediction) pairs an annotation's prediction_id names.
+
+    Each is given by the kind and index compute_matches knows it by.
     """
     pred_at = {
         p.id: (kind, i)
@@ -109,9 +108,7 @@ def match_document(document, predictions, iou_threshold, conf_threshold):
 
 
 def _centre(item):
-    """Centre of the item's prediction, or of its annotation when it has no
-    prediction.
-    """
+    """Center of the item's prediction, or of its annotation when it has no prediction."""
     shape = item.prediction or item.annotation
     xs = [p[0] for p in shape.points]
     ys = [p[1] for p in shape.points]
@@ -119,8 +116,7 @@ def _centre(item):
 
 
 def spatial_order(items):
-    """Order items along a nearest-neighbour path so neighbours are visited in
-    a row.
+    """Order items along a nearest-neighbor path so neighbors are visited in a row.
 
     The path starts at the item nearest the image's top-left corner and always
     steps to the closest item not yet visited; ties fall back to the item key
@@ -157,8 +153,7 @@ def build_queue(
     filter_status="all",
     flagged=frozenset(),
 ):
-    """Flatten matches into QueueItems in spatial order, then filter (spec
-    4.4).
+    """Flatten matches into QueueItems in spatial order, then filter.
 
     The path is laid over the items the Type and Class filters keep, before the
     Status filter, so judging an item never reorders the ones still to review.
@@ -208,9 +203,7 @@ def build_queue(
 
 
 def unmatched_prediction_ids(predictions, matches):
-    """The ids of the predictions matches left as FPs; empty until matching has
-    run.
-    """
+    """Return the ids of the predictions left as FPs; empty until matching has run."""
     if not matches:
         return set()
     pboxes, ppolys = _split_predictions(predictions)
@@ -221,8 +214,7 @@ def unmatched_prediction_ids(predictions, matches):
 
 
 def shape_statuses(document, predictions, matches, verdicts):
-    """Map each queue item's prediction id and annotation id to its review
-    status.
+    """Map each queue item's prediction id and annotation id to its review status.
 
     The status is the verdict's action, or "not_reviewed" when there is none,
     taken from the unfiltered queue so the active filters never change it. A
@@ -264,9 +256,7 @@ def _flagged(document, predictions, matches, open_keys):
 
 
 def flag_markers(document, predictions, matches, open_keys):
-    """Map each open-flagged key to the points of the shape that carries its
-    mark.
-    """
+    """Map each open-flagged key to the points of the shape that carries its mark."""
     return {
         key: shape.points
         for key, shape in _flagged(document, predictions, matches, open_keys)
@@ -274,9 +264,7 @@ def flag_markers(document, predictions, matches, open_keys):
 
 
 def flagged_shapes(document, predictions, matches, open_keys):
-    """The ids of the shapes that carry a flag mark: an item's annotation, else
-    its prediction.
-    """
+    """Return the ids of the shapes with a flag mark: an item's annotation, else its prediction."""
     return {
         shape.id
         for _, shape in _flagged(document, predictions, matches, open_keys)
@@ -284,9 +272,7 @@ def flagged_shapes(document, predictions, matches, open_keys):
 
 
 def apply_accept(document, item, user):
-    """Accept the item; an fp becomes an annotation clamped to the image (spec
-    3.3).
-    """
+    """Accept the item; an fp becomes an annotation clamped to the image."""
     if item.kind == "fp":
         p = item.prediction
         points = [
@@ -323,21 +309,21 @@ class ReviewEngine:
     """
 
     def __init__(self, state: AppState, on_error=None):
+        """Work on state, reporting failed writes to on_error when it is given."""
         self.state = state
-        self.on_error = on_error or (lambda message: None)
+        self.on_error = on_error or (lambda _message: None)
 
     # ── Review state persistence ──────────────────────────────────────────
 
     def review_state_path(self):
+        """Return the open folder's review_stats.json path, or None with no folder open."""
         s = self.state
         if s.image_folder:
             return os.path.join(s.state_dir, "review_stats.json")
         return None
 
     def load_review_state(self):
-        """Read review_stats.json; returns the quarantined path if it was
-        corrupt.
-        """
+        """Read review_stats.json; returns the quarantined path if it was corrupt."""
         path = self.review_state_path()
         moved = None
         data = None
@@ -362,8 +348,7 @@ class ReviewEngine:
 
     @property
     def conf_threshold(self):
-        """The cutoff typed for the current import, else that import's
-        min_conf, else the default.
+        """The cutoff typed for the current import, else that import's min_conf, else the default.
 
         A typed cutoff is stored with the imported_at of the manifest it was
         typed against, so re-running the import resets the cutoff to the new
@@ -405,7 +390,7 @@ class ReviewEngine:
         )
 
     def verdicts(self, img_name):
-        """The live verdict dict for an image, keyed by QueueItem.key."""
+        """Return the live verdict dict for an image, keyed by QueueItem.key."""
         return self._image_entry(img_name).setdefault("verdicts", {})
 
     def record_verdict(self, img_name, item, action, user):
@@ -422,11 +407,11 @@ class ReviewEngine:
         self.save_review_state()
 
     def carry_verdict(self, img_name, item, old_verdict):
-        """Carry a prior verdict forward onto item's current key after a
-        geometry edit reclassified it (e.g. a confirmed match became a
-        standalone miss). Keeps the original reviewer and timestamp; refreshes
-        only the fields that describe the item's classification, since the
-        edit changed those.
+        """Carry a prior verdict onto item's current key after an edit reclassified it, and save.
+
+        A confirmed match that became a standalone miss is one such. The
+        original reviewer and timestamp are kept; only the fields that describe
+        the item's classification are refreshed, since the edit changed those.
         """
         verdicts = self.verdicts(img_name)
         verdicts[item.key] = {
@@ -439,8 +424,7 @@ class ReviewEngine:
         self.save_review_state()
 
     def adopt_orphan_verdicts(self, img_name, items):
-        """Move a verdict kept under a matched annotation's id onto its match's
-        key, and return how many moved.
+        """Move verdicts kept under matched annotations' ids onto the matches' keys; count them.
 
         An edit under the old IoU-only pairing could split a match into a miss
         and an unmatched prediction, which filed the verdict under the
@@ -467,8 +451,7 @@ class ReviewEngine:
     # ── Flags for a second look ────────────────────────────────────────────
 
     def flags(self, img_name):
-        """The live flag history for an image: flag key -> list of flag
-        entries, oldest first.
+        """Return an image's live flag history: flag key -> list of flag entries, oldest first.
 
         A flag key is a QueueItem.key, or an annotation id for a flag raised on
         a selected annotation with no review queue (a blind image, or one
@@ -478,18 +461,14 @@ class ReviewEngine:
         return self._image_entry(img_name).setdefault("flags", {})
 
     def open_flag(self, img_name, key):
-        """The open flag entry for key, or None when it has none or its last
-        one is resolved.
-        """
+        """Return key's open flag entry, or None when it has none or its last one is resolved."""
         history = self.flags(img_name).get(key)
         if history and not history[-1]["resolved"]:
             return history[-1]
         return None
 
     def open_flag_keys(self, img_name):
-        """Keys with an open flag on an image, whether or not their item still
-        exists.
-        """
+        """Keys with an open flag on an image, whether or not their item still exists."""
         return {
             key
             for key in self.flags(img_name)
@@ -505,7 +484,7 @@ class ReviewEngine:
         )
 
     def flag_key(self, img_name, item):
-        """The key a queue item's flag lives under.
+        """Return the key a queue item's flag lives under.
 
         An annotation flagged while there was no queue keeps its annotation id
         as the key even once the item becomes a TP keyed by its prediction id.
@@ -517,8 +496,7 @@ class ReviewEngine:
         return item.key
 
     def save_flag(self, img_name, key, kind, class_id, comment, user):
-        """Open a flag on key with comment, or edit the comment of its open
-        flag, and save.
+        """Open a flag on key with comment, or edit the comment of its open flag, and save.
 
         kind is the item's fp/fn/tp type, or None for an annotation flagged
         with no review queue. Editing keeps the original flagger and records
@@ -548,8 +526,7 @@ class ReviewEngine:
         self.save_review_state()
 
     def resolve_flag(self, img_name, key, user, note=None):
-        """Mark the open flag on key resolved, keeping it in the history, and
-        save.
+        """Mark the open flag on key resolved, keeping it in the history, and save.
 
         note says why when something other than the Resolve flag button
         resolved it, e.g. rejecting or deleting the annotation the flag was
@@ -567,9 +544,7 @@ class ReviewEngine:
         self.save_review_state()
 
     def carry_flags(self, img_name, old_key, new_key):
-        """Move a key's flag history onto the key a geometry edit reclassified
-        it to, and save.
-        """
+        """Move a key's flag history onto the key a geometry edit reclassified it to, and save."""
         flags = self.flags(img_name)
         if old_key in flags and new_key not in flags:
             flags[new_key] = flags.pop(old_key)
@@ -581,8 +556,9 @@ class ReviewEngine:
         self.save_review_state()
 
     def update_img_status(self, img_name):
-        """Recompute not_started/started/completed for img_name from every
-        queue item, ignoring active filters.
+        """Recompute an image's not_started/started/completed status, and save.
+
+        Every queue item counts, whatever the active filters.
         """
         s = self.state
         verdicts = self.verdicts(img_name)
@@ -604,9 +580,7 @@ class ReviewEngine:
         self.save_review_state()
 
     def migrate_centre_entries(self, img_name, predictions, width, height):
-        """Re-key old centre-matched verdict entries by prediction id (spec
-        6.3).
-        """
+        """Re-key old center-matched verdict entries by prediction id; returns how many it drops."""
         entry = self.state._review_state.get("image", {}).get(img_name)
         if not entry or "detections" not in entry:
             return 0
@@ -648,9 +622,7 @@ class ReviewEngine:
     # ── Label backup ──────────────────────────────────────────────────────
 
     def backup_original_labels(self):
-        """Copy label files to .original/ before the first label write;
-        idempotent.
-        """
+        """Copy label files to .original/ before the first label write; idempotent."""
         s = self.state
         if s._review_state.get("labels_backed_up"):
             return

@@ -103,9 +103,7 @@ def pred(pid, x1, y1, x2, y2, cid=0, conf=0.9):
 
 @pytest.fixture
 def scene():
-    """One matched box, one model miss, one false positive, one low-confidence
-    pred.
-    """
+    """One matched box, one model miss, one false positive, one low-confidence pred."""
     doc = Document("img_001.jpg", 640, 480)
     doc.add(new_annotation("box", ((10, 10), (110, 110)), 0, "z"))
     doc.add(new_annotation("box", ((300, 300), (400, 400)), 0, "z"))
@@ -118,7 +116,7 @@ def scene():
 
 
 def of_kind(queue, kind):
-    """The one queue item of that kind."""
+    """Return the one queue item of that kind."""
     (item,) = [q for q in queue if q.kind == kind]
     return item
 
@@ -758,10 +756,8 @@ class TestFlags:
 
 
 class TestAdoptOrphanVerdicts:
-    def tp_item(self, engine):
-        """A match whose annotation is linked to its prediction, as an accept
-        leaves it, plus the document it lives in.
-        """
+    def tp_item(self):
+        """Build a match with its annotation linked to its prediction, as an accept leaves it."""
         doc = Document("img_001.jpg", 640, 480)
         p = pred("h:0", 10, 10, 110, 110)
         ann = new_annotation(
@@ -783,7 +779,7 @@ class TestAdoptOrphanVerdicts:
         }
 
     def test_moves_the_verdict_to_the_prediction_key(self, engine):
-        item = self.tp_item(engine)
+        item = self.tp_item()
         verdicts = engine.verdicts("img_001.jpg")
         verdicts[item.annotation.id] = self.verdict()
         assert engine.adopt_orphan_verdicts("img_001.jpg", [item]) == 1
@@ -796,7 +792,7 @@ class TestAdoptOrphanVerdicts:
         assert moved["iou"] == 1.0
 
     def test_never_overwrites_a_verdict_on_the_prediction_key(self, engine):
-        item = self.tp_item(engine)
+        item = self.tp_item()
         verdicts = engine.verdicts("img_001.jpg")
         verdicts[item.annotation.id] = self.verdict("a")
         verdicts["h:0"] = self.verdict("b")
@@ -814,7 +810,7 @@ class TestAdoptOrphanVerdicts:
         before = dict(verdicts)
         assert engine.adopt_orphan_verdicts("img_001.jpg", items) == 0
         assert verdicts == before
-        match = self.tp_item(engine)
+        match = self.tp_item()
         assert engine.adopt_orphan_verdicts("img_001.jpg", [match]) == 0
         assert verdicts == before
 
@@ -836,9 +832,7 @@ class TestAdoptOrphanVerdicts:
 
 class TestLinkedPairing:
     def accepted(self, doc, p, points=None, class_id=None):
-        """An annotation made by accepting prediction p, as apply_accept
-        does.
-        """
+        """Add an annotation made by accepting prediction p, as apply_accept does."""
         ann = new_annotation(
             "box",
             points or p.points,

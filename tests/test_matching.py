@@ -1,7 +1,9 @@
 """Tests for yololabeler.matching — geometry helpers and matching engine."""
 
 import pytest
+from shapely.errors import GEOSException
 from shapely.geometry import Polygon as ShapelyPolygon
+from shapely.validation import make_valid
 
 from yololabeler.matching import (
     box_iou,
@@ -97,6 +99,23 @@ class TestPolygonIou:
     def test_no_overlap(self):
         g1 = ShapelyPolygon([(0, 0), (1, 0), (1, 1), (0, 1)])
         g2 = ShapelyPolygon([(5, 5), (6, 5), (6, 6), (5, 6)])
+        assert polygon_iou(g1, g1.area, g2, g2.area) == 0.0
+
+    def test_shapes_too_far_apart_to_intersect_count_as_no_overlap(self):
+        g1 = make_valid(
+            ShapelyPolygon(
+                [
+                    (1e20, 0),
+                    (-1e16, 5),
+                    (1e20, 1e20),
+                    (-1e16, 0),
+                    (-1e16, 1e20),
+                ]
+            )
+        )
+        g2 = ShapelyPolygon([(1e20, 1e12), (1e15, 5), (1e16, 5)])
+        with pytest.raises(GEOSException):
+            g1.intersection(g2)
         assert polygon_iou(g1, g1.area, g2, g2.area) == 0.0
 
 

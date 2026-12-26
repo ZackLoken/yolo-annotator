@@ -1,12 +1,13 @@
 """Geometry helpers and GT-vs-prediction matching engine.
 
 All functions are pure (no GUI dependencies).  The ``compute_matches``
-function is the main entry point used by the Review tab.
+function is the main entry point used by review.
 """
 
 import math
 from collections import defaultdict
 
+from shapely.errors import GEOSException
 from shapely.geometry import Polygon as ShapelyPolygon
 from shapely.validation import make_valid
 
@@ -64,14 +65,12 @@ def polygon_iou(geom1, area1, geom2, area2):
         if union <= 0:
             return 0.0
         return inter / union
-    except Exception:
+    except GEOSException:
         return 0.0
 
 
 def polygon_area(points):
-    """The unsigned area of a simple polygon given as (x, y) vertices, by the
-    shoelace formula.
-    """
+    """Compute the unsigned area of a simple polygon given as (x, y) vertices."""
     n = len(points)
     if n < 3:
         return 0.0

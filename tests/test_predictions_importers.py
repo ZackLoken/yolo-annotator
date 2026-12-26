@@ -1,6 +1,4 @@
-"""Tests for yololabeler.predictions.importers, the three prediction
-converters.
-"""
+"""Tests for yololabeler.predictions.importers, the three prediction converters."""
 
 import json
 

@@ -1,12 +1,11 @@
-"""Headed smoke test: build the real window and drive the canvas; skipped
-without a display.
-"""
+"""Headed smoke test: build the real window and drive the canvas; skipped without a display."""
 
 import json
 import tkinter as tk
 
 import pytest
-from PIL import Image
+from damaged_png import chunk, png, png_with
+from PIL import Image, UnidentifiedImageError
 
 pytest.importorskip("customtkinter")
 import customtkinter as ctk
@@ -22,9 +21,7 @@ from yololabeler.review.layer import (
 
 
 def click_at(tab, ix, iy):
-    """A synthetic click event on the canvas point showing image pixel (ix,
-    iy).
-    """
+    """Make a synthetic click event on the canvas point showing image pixel (ix, iy)."""
     cx, cy = tab.image_to_canvas(ix, iy)
     return type("E", (), {"x": int(cx), "y": int(cy)})()
 
@@ -36,7 +33,7 @@ def filter_class(app, class_id):
 
 
 def disk_verdicts(folder, image="a.jpg"):
-    """The verdicts review_stats.json actually holds on disk for one image."""
+    """Read the verdicts review_stats.json actually holds on disk for one image."""
     path = folder / "state" / "review_stats.json"
     if not path.exists():
         return {}
@@ -45,7 +42,7 @@ def disk_verdicts(folder, image="a.jpg"):
 
 
 def disk_img_status(folder, image="a.jpg"):
-    """The img_status review_stats.json holds on disk for one image."""
+    """Read the img_status review_stats.json holds on disk for one image."""
     path = folder / "state" / "review_stats.json"
     if not path.exists():
         return None
@@ -55,9 +52,7 @@ def disk_img_status(folder, image="a.jpg"):
 
 @pytest.fixture
 def folder(tmp_path):
-    """An image folder with one labelled image, one unlabelled, and
-    predictions.
-    """
+    """Make an image folder with one labeled image, one unlabeled, and predictions."""
     for name in ("a.jpg", "b.jpg"):
         Image.new("RGB", (640, 480), "gray").save(tmp_path / name)
     d = tmp_path / "labels" / "detect"
@@ -73,8 +68,7 @@ def folder(tmp_path):
 
 @pytest.fixture
 def poly_folder(tmp_path):
-    """An image folder whose one polygon label is matched by one of two
-    predictions.
+    """Make an image folder whose one polygon label is matched by one of two predictions.
 
     The GT polygon is the pixel square (192,144)-(320,240) and the first
     prediction is identical to it, so the queue is one fp (the far class-1
@@ -98,7 +92,7 @@ def poly_folder(tmp_path):
 
 
 def new_root():
-    """A fresh Tk root, skipping the calling test when there is no display."""
+    """Make a fresh Tk root, skipping the calling test when there is no display."""
     try:
         return ctk.CTk()
     except tk.TclError as e:
@@ -106,8 +100,7 @@ def new_root():
 
 
 def drop_deferred_callbacks(root):
-    """Cancel every pending root.after timer so none of them fires part-way
-    through a test.
+    """Cancel every pending root.after timer so none of them fires part-way through a test.
 
     The app arms a 100ms welcome screen when it is built with no folder, and
     the fixtures build it that way before opening one. Left pending, it fires
@@ -125,7 +118,7 @@ def drop_deferred_callbacks(root):
 
 @pytest.fixture
 def app(folder):
-    """A live YoloLabeler on that folder; skipped when Tk has no display."""
+    """Run a live YoloLabeler on that folder; skipped when Tk has no display."""
     root = new_root()
     root.geometry("900x600")
     app = YoloLabeler(root)
@@ -141,9 +134,7 @@ def app(folder):
 
 @pytest.fixture
 def poly_app(poly_folder):
-    """A live YoloLabeler on the polygon folder; skipped when Tk has no
-    display.
-    """
+    """Run a live YoloLabeler on the polygon folder; skipped when Tk has no display."""
     root = new_root()
     root.geometry("900x600")
     app = YoloLabeler(root)
@@ -175,7 +166,7 @@ class TestAnnotate:
         tab = app._annotate_tab
         app._review_panel.focus_item(1)
         monkeypatch.setattr(
-            app, "_class_name_dialog", lambda text, title: "hazelnut"
+            app, "_class_name_dialog", lambda _text, _title: "hazelnut"
         )
         app._rename_class_dialog()
         labels = [
@@ -251,7 +242,7 @@ class TestAnnotate:
 
 
 def resize_event(width, height):
-    """A synthetic canvas Configure event."""
+    """Make a synthetic canvas Configure event."""
     return type("E", (), {"width": width, "height": height})()
 
 
@@ -297,9 +288,7 @@ class TestResizeKeepsZoom:
 
 
 def box_setup(app):
-    """The tab and the fixture's GT box, with its class chosen and the image in
-    view.
-    """
+    """Return the tab and the fixture's GT box, its class chosen and the image in view."""
     app._select_class_by_id(0)
     tab = app._annotate_tab
     tab.fit_to_window()
@@ -307,15 +296,13 @@ def box_setup(app):
 
 
 def image_point(tab, ix, iy):
-    """The image point a synthetic click at (ix, iy) lands on after pixel
-    rounding.
-    """
+    """Return the image point a synthetic click at (ix, iy) lands on after pixel rounding."""
     event = click_at(tab, ix, iy)
     return tab.canvas_to_image(event.x, event.y)
 
 
 def flat(points):
-    """A point pair flattened for a single approx comparison."""
+    """Flatten a point pair for a single approx comparison."""
     return [c for p in points for c in p]
 
 
@@ -557,9 +544,7 @@ class TestBoxEditing:
 
 
 def shapes_at(tab, points):
-    """(outline colour, width) for every canvas shape drawn at those image
-    points.
-    """
+    """List (outline color, width) for every canvas shape drawn at those image points."""
     canvas = tab.canvas
     want = [c for p in points for c in tab.image_to_canvas(*p)]
     return [
@@ -745,9 +730,7 @@ class TestRenderSelection:
 
 
 def polygon_setup(app, scale=1.0):
-    """Polygon mode, class 0 active, an unshifted view at scale, and one
-    polygon added.
-    """
+    """Set polygon mode, class 0 and an unshifted view at scale, and add one polygon."""
     tab = app._annotate_tab
     app._select_class_by_id(0)
     app._set_mode("polygon")
@@ -756,7 +739,7 @@ def polygon_setup(app, scale=1.0):
 
 
 def motion_at(tab, ix, iy):
-    """A synthetic pointer-motion event over image pixel (ix, iy)."""
+    """Make a synthetic pointer-motion event over image pixel (ix, iy)."""
     cx, cy = tab.image_to_canvas(ix, iy)
     return type("E", (), {"x": cx, "y": cy})()
 
@@ -1279,7 +1262,7 @@ class TestLegend:
 
 
 def in_widget(child, parent):
-    """True when child sits anywhere under parent in the widget tree."""
+    """Whether child sits anywhere under parent in the widget tree."""
     return str(child).startswith(f"{parent}.")
 
 
@@ -1608,7 +1591,7 @@ class TestClassPick:
     def test_a_digit_relabels_the_focused_match_and_keeps_the_queue(self, app):
         app._review_panel.focus_item(1)
         before = [(q.kind, q.key) for q in app.queue]
-        app.ACTIONS["class_1"]()
+        app.actions["class_1"]()
         (ann,) = app.document.annotations
         assert ann.class_id == 1
         assert [(q.kind, q.key) for q in app.queue] == before
@@ -1620,7 +1603,7 @@ class TestClassPick:
 
     def test_a_relabel_is_one_undo_step(self, app):
         app._review_panel.focus_item(1)
-        app.ACTIONS["class_1"]()
+        app.actions["class_1"]()
         app.undo()
         assert app.document.annotations[0].class_id == 0
 
@@ -1637,7 +1620,7 @@ class TestClassPick:
         tab.select_annotation(ann.id)
         app._review_panel.focus_item(0)
         assert app._selected_annotation_id is None
-        app.ACTIONS["class_1"]()
+        app.actions["class_1"]()
         assert app.document.get(ann.id).class_id == 0
 
     def test_refocusing_the_same_item_keeps_the_selection(self, app):
@@ -1653,7 +1636,7 @@ class TestClassPick:
         tab, ann = box_setup(app)
         app._review_panel.focus_item(0)
         tab.select_annotation(ann.id)
-        app.ACTIONS["class_1"]()
+        app.actions["class_1"]()
         assert app.document.get(ann.id).class_id == 1
 
 
@@ -1925,15 +1908,13 @@ class TestActions:
 
 
 def box_center(ann):
-    """The centre point of a box annotation."""
+    """Return the center point of a box annotation."""
     (x1, y1), (x2, y2) = ann.points
     return (x1 + x2) / 2, (y1 + y2) / 2
 
 
 def top_edge_mid(ann):
-    """The midpoint of a box annotation's top edge, where a press picks the
-    box.
-    """
+    """Return the midpoint of a box annotation's top edge, where a press picks the box."""
     (x1, y1), (x2, _) = ann.points
     return (x1 + x2) / 2, y1
 
@@ -1991,9 +1972,7 @@ def focus_kind(app, kind):
 
 
 def drag_box_to(tab, ann, ix, iy):
-    """Move an existing box annotation by its outline so its centre lands near
-    (ix, iy).
-    """
+    """Move an existing box annotation by its outline so its center lands near (ix, iy)."""
     tab.select_annotation(ann.id)
     ex, ey = top_edge_mid(ann)
     cx, cy = box_center(ann)
@@ -2003,7 +1982,7 @@ def drag_box_to(tab, ann, ix, iy):
 
 
 def unfiltered_item_for(app, ann_id):
-    """The queue item holding that annotation, ignoring every active filter."""
+    """Return the queue item holding that annotation, ignoring every active filter."""
     items = build_queue(
         app.document, app.predictions, app.matches, app.verdicts
     )
@@ -2327,7 +2306,7 @@ class TestOpenFolder:
         assert app.load_errors
         other = second_folder(folder)
         monkeypatch.setattr(
-            guimod.filedialog, "askdirectory", lambda **kw: str(other)
+            guimod.filedialog, "askdirectory", lambda **_kw: str(other)
         )
         app._open_folder()
         assert app.image_folder == str(other)
@@ -2347,7 +2326,7 @@ class TestOpenFolder:
         app._engine.add_box(1, 1, 30, 30)
         other = second_folder(folder)
         monkeypatch.setattr(
-            guimod.filedialog, "askdirectory", lambda **kw: str(other)
+            guimod.filedialog, "askdirectory", lambda **_kw: str(other)
         )
         try:
             app._open_folder()
@@ -2363,7 +2342,7 @@ class TestOpenFolder:
         empty = folder / "empty"
         empty.mkdir()
         monkeypatch.setattr(
-            guimod.filedialog, "askdirectory", lambda **kw: str(empty)
+            guimod.filedialog, "askdirectory", lambda **_kw: str(empty)
         )
         app._open_folder()
         assert app.images == []
@@ -2381,7 +2360,7 @@ class TestOpenFolder:
         empty = folder / "empty"
         empty.mkdir()
         monkeypatch.setattr(
-            guimod.filedialog, "askdirectory", lambda **kw: str(empty)
+            guimod.filedialog, "askdirectory", lambda **_kw: str(empty)
         )
         app._open_folder()
         assert app.document is None
@@ -2434,7 +2413,7 @@ def typed_name(monkeypatch, value):
 
 
 def saved_names(folder):
-    """The class names classes.json holds on disk, keyed by class id."""
+    """Read the class names classes.json holds on disk, keyed by class id."""
     data = json.loads(
         (folder / "state" / "classes.json").read_text(encoding="utf-8")
     )
@@ -2445,7 +2424,7 @@ class TestRenameClass:
     def test_rename_is_bound_to_a_key(self, app):
         from yololabeler.keybindings import KEY_BINDINGS
 
-        actions = app.ACTIONS
+        actions = app.actions
         for b in KEY_BINDINGS:
             assert b.action in actions, b.action
         assert actions["rename_class"] == app._rename_class_dialog
@@ -2554,7 +2533,7 @@ class TestStateFiles:
 
 
 class TestCompletion:
-    def test_complete_records_and_gates(self, app, folder):
+    def test_complete_records_and_gates(self, app):
         app._complete_var.set(True)
         app._on_complete_toggled()
         rec = app._stats_store.completion("a.jpg")
@@ -2700,6 +2679,63 @@ class TestLoadFailures:
         assert app.images[app.index] == "b.jpg"
         assert "could not be opened" in app.banner_text
 
+    def test_a_skipped_image_is_logged_with_its_traceback(
+        self, app, folder, caplog
+    ):
+        (folder / "aa_bad.jpg").write_bytes(b"not an image")
+        app._init_folder(str(folder))
+        app.index = app.images.index("aa_bad.jpg")
+        app._annotate_tab.load_image()
+        (record,) = caplog.records
+        assert "aa_bad.jpg" in record.getMessage()
+        assert record.levelname == "ERROR"
+        assert issubclass(record.exc_info[0], UnidentifiedImageError)
+
+    @pytest.mark.parametrize("damage", ["not text", "a folder"])
+    def test_an_unreadable_label_file_counts_as_unannotated(
+        self, app, folder, damage
+    ):
+        label = folder / "labels" / "detect" / "b.txt"
+        if damage == "a folder":
+            label.mkdir()
+        else:
+            label.write_bytes(b"\xff\xfe0\0")
+        app._stats_store.data["image_status"].clear()
+        app._save_stats()
+        app._init_folder(str(folder))
+        assert app._stats_store.data["image_status"]["b.jpg"] == "unannotated"
+
+    @pytest.mark.parametrize(
+        "data",
+        [
+            pytest.param(b"not an image", id="OSError"),
+            pytest.param(png_with(b"iCCP", b"a\0"), id="IndexError"),
+            pytest.param(png_with(b"fcTL", b"\1" * 26), id="SyntaxError"),
+            pytest.param(png((1, 400)), id="ValueError"),
+            pytest.param(
+                png().replace(
+                    png()[8:33],
+                    chunk(
+                        b"IHDR",
+                        b"\0\0\xff\0\0\0\xff\0" + png()[24:29],
+                    ),
+                ),
+                id="DecompressionBombError",
+            ),
+        ],
+    )
+    def test_an_unreadable_logo_shows_the_name_instead(
+        self, app, data, monkeypatch, tmp_path
+    ):
+        assets = tmp_path / "assets"
+        assets.mkdir()
+        (assets / "si_logo.png").write_bytes(data)
+        monkeypatch.setattr(guimod, "ASSETS_DIR", str(assets))
+        parent = tk.Frame(app.root)
+        app._load_logo(parent)
+        (label,) = parent.winfo_children()
+        assert label.cget("text") == "YoloLabeler"
+
     def test_bad_prediction_line_is_reported_not_fatal(self, app, folder):
         p = folder / "predictions" / "detect" / "a.txt"
         p.write_text("0 0.9 0.5 0.5 0.2 0.2\nbroken\n", encoding="utf-8")
@@ -2834,8 +2870,7 @@ class TestIncompleteStep:
         assert app.images[app.index] == "a.jpg"
 
     def press_in_dialog(self, app, sequence):
-        """Arm a key press on the not-complete dialog once it is open, then
-        open it.
+        """Arm a key press on the not-complete dialog once it is open, then open it.
 
         The press waits out the title-bar callbacks CTkToplevel arms in its
         first 200 ms, which call update() on the window; destroying it under
@@ -2889,9 +2924,7 @@ def dialog_with_wide_text(cls, root):
 
 
 def rescale(dialog, factor):
-    """Apply CustomTkinter's per-window DPI rescale, then its delayed min/max
-    release.
-    """
+    """Apply CustomTkinter's per-window DPI rescale, then its delayed min/max release."""
     from customtkinter.windows.widgets.scaling.scaling_tracker import (
         ScalingTracker,
     )
@@ -2943,7 +2976,7 @@ class TestCommentFlag:
         panel = app._review_panel
         panel.focus_item(0)
         key = panel.current_item().key
-        app.ask_flag_comment = lambda heading, existing: (
+        app.ask_flag_comment = lambda _heading, _existing: (
             "save",
             "leaf or bur?",
         )
@@ -2964,7 +2997,7 @@ class TestCommentFlag:
         panel, tab = app._review_panel, app._annotate_tab
         panel.focus_item(0)
         assert panel.current_item().kind == "fp"
-        app.ask_flag_comment = lambda heading, existing: ("save", "")
+        app.ask_flag_comment = lambda _heading, _existing: ("save", "")
         app.comment_on_item()
         tab.render()
         labels = [
@@ -2997,7 +3030,7 @@ class TestCommentFlag:
         panel.focus_item(
             next(i for i, q in enumerate(app.queue) if q.kind == "tp")
         )
-        app.ask_flag_comment = lambda heading, existing: ("save", "")
+        app.ask_flag_comment = lambda _heading, _existing: ("save", "")
         app.comment_on_item()
         app._select_class_by_id(0)
         app.queue = []
@@ -3026,7 +3059,7 @@ class TestCommentFlag:
         )
         tab.select_annotation(drawn.id)
         headings = []
-        app.ask_flag_comment = lambda heading, existing: (
+        app.ask_flag_comment = lambda heading, _existing: (
             headings.append(heading) or ("save", "?")
         )
         app.comment_on_item()
@@ -3037,10 +3070,10 @@ class TestCommentFlag:
     def test_reopening_passes_the_open_flag_and_resolve_clears_it(self, app):
         panel = app._review_panel
         panel.focus_item(0)
-        app.ask_flag_comment = lambda heading, existing: ("save", "first")
+        app.ask_flag_comment = lambda _heading, _existing: ("save", "first")
         app.comment_on_item()
         seen = []
-        app.ask_flag_comment = lambda heading, existing: (
+        app.ask_flag_comment = lambda _heading, existing: (
             seen.append(existing) or ("resolve", None)
         )
         app.comment_on_item()
@@ -3049,7 +3082,7 @@ class TestCommentFlag:
 
     def test_cancel_changes_nothing(self, app):
         app._review_panel.focus_item(0)
-        app.ask_flag_comment = lambda heading, existing: ("cancel", None)
+        app.ask_flag_comment = lambda _heading, _existing: ("cancel", None)
         app.comment_on_item()
         assert app.flag_markers == {}
         assert app._review.flags("a.jpg") == {}
@@ -3058,7 +3091,7 @@ class TestCommentFlag:
         panel = app._review_panel
         panel.focus_item(0)
         key = panel.current_item().key
-        app.ask_flag_comment = lambda heading, existing: ("save", "")
+        app.ask_flag_comment = lambda _heading, _existing: ("save", "")
         app.comment_on_item()
         panel.on_status_changed("Flagged")
         assert [q.key for q in app.queue] == [key]
@@ -3071,7 +3104,7 @@ class TestCommentFlag:
         item = panel.current_item()
         assert item.kind == "fp"
         assert item.prediction.confidence == pytest.approx(0.8)
-        app.ask_flag_comment = lambda heading, existing: ("save", "")
+        app.ask_flag_comment = lambda _heading, _existing: ("save", "")
         app.comment_on_item()
         panel.set_threshold(0.85)
         assert app.flag_markers == {}
@@ -3083,7 +3116,7 @@ class TestCommentFlag:
         self, app
     ):
         app._review_panel.focus_item(0)
-        app.ask_flag_comment = lambda heading, existing: ("save", "")
+        app.ask_flag_comment = lambda _heading, _existing: ("save", "")
         app.comment_on_item()
         app._complete_var.set(True)
         app._on_complete_toggled()
@@ -3109,7 +3142,7 @@ class TestFlagResolvedByRemoval:
         panel.focus_item(
             next(i for i, q in enumerate(app.queue) if q.key == key)
         )
-        app.ask_flag_comment = lambda heading, existing: ("save", "unsure")
+        app.ask_flag_comment = lambda _heading, _existing: ("save", "unsure")
         app.comment_on_item()
         panel.focus_item(
             next(i for i, q in enumerate(app.queue) if q.key == key)
@@ -3163,7 +3196,7 @@ class TestFlagWithoutQueue:
         ann = app.document.annotations[0]
         app._annotate_tab.select_annotation(ann.id)
         headings = []
-        app.ask_flag_comment = lambda heading, existing: (
+        app.ask_flag_comment = lambda heading, _existing: (
             headings.append(heading) or ("save", "")
         )
         app.comment_on_item()
@@ -3176,7 +3209,7 @@ class TestFlagWithoutQueue:
         app._on_blind_toggled()
         ann = app.document.annotations[0]
         app._annotate_tab.select_annotation(ann.id)
-        app.ask_flag_comment = lambda heading, existing: ("save", "")
+        app.ask_flag_comment = lambda _heading, _existing: ("save", "")
         app.comment_on_item()
         app._blind_var.set(False)
         app._on_blind_toggled()
@@ -3185,7 +3218,7 @@ class TestFlagWithoutQueue:
         assert ann.id in app.flag_markers
         app._review_panel.focus_item(app.queue.index(tp))
         seen = []
-        app.ask_flag_comment = lambda heading, existing: (
+        app.ask_flag_comment = lambda _heading, existing: (
             seen.append(existing) or ("resolve", None)
         )
         app.comment_on_item()

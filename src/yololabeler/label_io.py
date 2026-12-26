@@ -26,9 +26,7 @@ class ParsedRow:
 
 @dataclass(frozen=True)
 class ParsedFile:
-    """Accepted rows plus the 1-based numbers of lines that could not be
-    parsed.
-    """
+    """Accepted rows plus the 1-based numbers of lines that could not be parsed."""
 
     rows: list[ParsedRow]
     rejected: list[int]
@@ -50,8 +48,7 @@ def format_segment_line(points, cls, img_w, img_h):
 
 
 def parse_label_file(path, kind, img_w, img_h, with_conf=False):
-    """Parse a detect or segment file into pixel rows, reporting rejected
-    lines.
+    """Parse a detect or segment file into pixel rows, reporting rejected lines.
 
     kind is "box" or "polygon"; with_conf expects the confidence in column two,
     the canonical prediction layout.
@@ -103,9 +100,7 @@ def _parse_line(line, index, kind, img_w, img_h, with_conf):
 
 
 def write_json_atomic(path, data):
-    """Write JSON through a temp file and os.replace so a crash keeps the old
-    file.
-    """
+    """Write JSON through a temp file and os.replace so a crash keeps the old file."""
     path = str(path)
     dir_name = os.path.dirname(path) or "."
     os.makedirs(dir_name, exist_ok=True)
@@ -124,8 +119,7 @@ def write_json_atomic(path, data):
 
 
 def _write_label_lines(path, lines):
-    """Atomically replace *path* with *lines*, or delete it when there are
-    none.
+    """Atomically replace *path* with *lines*, or delete it when there are none.
 
     An empty label file is never left on disk; YOLO treats a missing file
     as an image with no objects.

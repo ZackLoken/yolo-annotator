@@ -1,7 +1,7 @@
-"""Shared canvas-rendering helpers used by both Annotate and Review tabs."""
+"""Rounded panels and collision-free halo labels for the canvas and its prediction layer."""
 
 import tkinter
-import tkinter.font as tkFont
+import tkinter.font as tkfont
 
 _LABEL_NUDGE = 14  # px; roughly one line height at the smallest label size
 _LABEL_MAX_NUDGES = 6
@@ -41,8 +41,7 @@ PANEL_CORNER_RADIUS = 6
 
 
 def rounded_rect(canvas, x0, y0, x1, y1, radius=PANEL_CORNER_RADIUS, **kw):
-    """A rectangle with rounded corners, as one smoothed canvas polygon; kw as
-    for create_polygon.
+    """Draw a rounded rectangle as one smoothed canvas polygon; kw goes to create_polygon.
 
     Each side keeps two collinear control points so the spline stays straight
     between corners; the radius is clamped so short sides do not fold over.
@@ -85,8 +84,7 @@ def halo_text(canvas, x, y, text, fill, **kw):
 
 
 def _cached_font(font):
-    """A tkFont.Font for a (family, size[, weight]) tuple, built once per
-    distinct tuple.
+    """Return the Font for a (family, size[, weight]) tuple, built once per distinct tuple.
 
     A cached Font is bound to the Tk interpreter live when it was built; if
     that interpreter has since been torn down (each test's own tk.Tk(), for
@@ -101,7 +99,7 @@ def _cached_font(font):
             return fnt
         except tkinter.TclError:
             pass
-    fnt = tkFont.Font(
+    fnt = tkfont.Font(
         family=font[0],
         size=font[1],
         weight=font[2] if len(font) > 2 else "normal",
@@ -117,8 +115,7 @@ def _overlaps(a, b):
 def place_label(
     canvas, placed, x, y, text, fill, anchor="sw", font=None, **kw
 ):
-    """halo_text, nudged down until it clears every box already placed this
-    render pass.
+    """Draw halo_text, nudged down to clear the boxes already placed this render pass.
 
     placed is a list of (x0, y0, x1, y1) boxes drawn so far; the resolved box
     is appended to it. anchor is "sw" or "nw", matching the four callers here.

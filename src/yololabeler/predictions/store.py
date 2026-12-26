@@ -1,6 +1,4 @@
-"""Load canonical prediction files with stable sha1+line ids, GUI-free (spec
-3.2).
-"""
+"""Load canonical prediction files with stable sha1+line ids, GUI-free."""
 
 from __future__ import annotations
 
@@ -39,9 +37,7 @@ def prediction_id(hash12, line_index):
 
 
 def load_predictions(pred_detect_dir, pred_segment_dir, stem, width, height):
-    """Read an image stem's detect and segment prediction files, returning
-    (predictions, rejected).
-    """
+    """Read a stem's detect and segment prediction files; returns (predictions, rejected)."""
     predictions: list[Prediction] = []
     rejected: list[str] = []
     for kind, folder in (
@@ -71,8 +67,7 @@ def load_predictions(pred_detect_dir, pred_segment_dir, stem, width, height):
 
 
 def read_manifest(predictions_dir):
-    """Return the parsed manifest.json under predictions_dir, or None if
-    absent.
+    """Return the parsed manifest.json under predictions_dir, or None if absent.
 
     A manifest that fails to parse is quarantined beside its folder, like every
     other state file, and read as absent.

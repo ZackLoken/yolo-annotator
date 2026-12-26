@@ -1,6 +1,4 @@
-"""Tests for yololabeler.predictions.cli, the headless yololabeler-import entry
-point.
-"""
+"""Tests for yololabeler.predictions.cli, the headless yololabeler-import entry point."""
 
 import json
 import os
@@ -18,9 +16,7 @@ SRC = Path(__file__).resolve().parents[1] / "src"
 
 @pytest.fixture
 def tree(tmp_path):
-    """Source tree and image tree pairing on one mission, with one unmatched
-    folder each.
-    """
+    """Source tree and image tree pairing on one mission, with one unmatched folder each."""
     src, img = tmp_path / "preds", tmp_path / "images"
     for root, rel in ((img, "Farm/North/M1"), (img, "Farm/North/M0")):
         (root / rel).mkdir(parents=True)
@@ -49,9 +45,7 @@ def files_under(root):
 
 class TestHeadless:
     def test_no_tk_in_the_import_chain(self):
-        """A fresh interpreter importing the CLI must load no Tk or
-        CustomTkinter.
-        """
+        """A fresh interpreter importing the CLI must load no Tk or CustomTkinter."""
         env = dict(os.environ, PYTHONPATH=str(SRC))
         proc = subprocess.run(
             [

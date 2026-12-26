@@ -1,6 +1,4 @@
-"""Tests for yololabeler.predictions.batch, the tree-to-tree prediction
-importer.
-"""
+"""Tests for yololabeler.predictions.batch, the tree-to-tree prediction importer."""
 
 import json
 
@@ -39,17 +37,13 @@ def make_json(path, stem, boxes=((10, 20, 30, 60),), scores=(0.875,)):
 
 
 def stem_for(rel_path):
-    """A stem unique to one mission, so a mispairing shows up as a missing
-    file.
-    """
+    """Return a stem unique to one mission, so a mispairing shows up as a missing file."""
     return "img_" + rel_path.replace("/", "_")
 
 
 @pytest.fixture
 def tree(tmp_path):
-    """Source tree and image tree that pair on MISSIONS and differ on one
-    folder each.
-    """
+    """Source tree and image tree that pair on MISSIONS and differ on one folder each."""
     src, img = tmp_path / "preds", tmp_path / "images"
     for rel in MISSIONS:
         make_image(img / rel, stem_for(rel))

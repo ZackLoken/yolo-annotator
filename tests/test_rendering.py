@@ -29,7 +29,7 @@ def tk_root():
 
 @pytest.fixture
 def canvas(tk_root):
-    """A real Tk Canvas, empty at the start of each test."""
+    """Make a real Tk Canvas, empty at the start of each test."""
     c = tk.Canvas(tk_root, width=200, height=200)
     yield c
     c.destroy()
@@ -185,20 +185,19 @@ class TestPlaceLabel:
 
 
 class TestCachedFontStaleInterpreter:
-    """A cached Font is bound to the Tk interpreter live when it was built; a
-    stale one (its interpreter torn down) must be rebuilt, not raise.
-    """
+    """A cached Font whose Tk interpreter was torn down is rebuilt, never raised from."""
 
     FONT = ("Arial", 11, "bold")
 
+    @pytest.mark.usefixtures("tk_root")
     def test_rebuilds_when_the_cached_font_reports_a_destroyed_interpreter(
-        self, tk_root, monkeypatch
+        self, monkeypatch
     ):
         _font_cache.pop(self.FONT, None)
         first = _cached_font(self.FONT)
         first.metrics("linespace")  # sanity check: a real, working Font
 
-        def stale_metrics(*args, **kwargs):
+        def stale_metrics(*_args, **_kwargs):
             raise tk.TclError(
                 'can\'t invoke "font" command: application has been destroyed'
             )

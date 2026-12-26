@@ -1,8 +1,7 @@
-"""Key bindings declared once, used for Tk binding, the help overlay and the
-README.
+"""Key bindings declared once, used for Tk binding, the help overlay and the README.
 
-Spec 5.3. Adding a key here is the only way to add one; the tests assert the
-help text and README stay in step.
+Adding a key here is the only way to add one; the tests assert the help text
+and README stay in step.
 """
 
 from __future__ import annotations
@@ -15,9 +14,7 @@ CLASS_PICK_DESCRIPTION = "Set the class of the selected or focused annotation"
 
 @dataclass(frozen=True)
 class Binding:
-    """One keyboard action: Tk sequences, the label shown to users, and when it
-    applies.
-    """
+    """One keyboard action: Tk sequences, the label shown to users, and when it applies."""
 
     action: str
     sequences: tuple[str, ...]

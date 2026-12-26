@@ -30,9 +30,7 @@ Point = tuple[float, float]
 
 @dataclass(frozen=True)
 class Annotation:
-    """One box or polygon in image pixels plus who made it and where it came
-    from.
-    """
+    """One box or polygon in image pixels plus who made it and where it came from."""
 
     id: str
     kind: str
@@ -72,6 +70,7 @@ class Document:
     """All annotations of one image, in insertion order."""
 
     def __init__(self, image_name, width, height, annotations=()):
+        """Hold a copy of annotations for an image of width by height pixels."""
         self.image_name = image_name
         self.width = width
         self.height = height
@@ -96,9 +95,7 @@ class Document:
         return self.annotations.pop(self._index(ann_id))
 
     def replace(self, ann_id, **changes):
-        """Return a copy of the annotation with changes applied, stored in
-        place.
-        """
+        """Return a copy of the annotation with changes applied, stored in place."""
         i = self._index(ann_id)
         if "points" in changes:
             changes["points"] = tuple(
@@ -126,9 +123,7 @@ class Document:
         self.annotations = list(snap)
 
     def line_for(self, annotation):
-        """The exact label line this annotation writes; also the sidecar join
-        key.
-        """
+        """Return the exact label line this annotation writes; also the sidecar join key."""
         if annotation.kind == "box":
             (x1, y1), (x2, y2) = annotation.points
             return format_detect_line(
@@ -189,8 +184,7 @@ def save_document(doc, detect_path, segment_path, sidecar_path):
 
 
 def _read_sidecar(sidecar_path):
-    """Records keyed by (kind, line, occurrence), so identical lines stay
-    distinct.
+    """Read records keyed by (kind, line, occurrence), so identical lines stay distinct.
 
     Returns (records, moved_path); a sidecar that fails to parse is quarantined
     like every other state file and moved_path names where it went.

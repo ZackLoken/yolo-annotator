@@ -2,6 +2,7 @@
 
 import contextlib
 import os
+import struct
 import sys
 
 from PIL import Image
@@ -12,9 +13,7 @@ IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff")
 
 
 def is_image_file(name):
-    """True for a real image by extension; false for a dotfile like macOS's
-    ._name.
-    """
+    """Whether name has an image extension and is no dotfile, such as macOS's ._name."""
     return not name.startswith(".") and name.lower().endswith(IMAGE_EXTENSIONS)
 
 
@@ -23,6 +22,7 @@ _CUSTOM_FONT_LOADED = False
 
 @contextlib.contextmanager
 def suppress_tk_mac_warnings():
+    """Discard what Python code writes to stderr inside the block, on macOS alone."""
     if sys.platform == "darwin":
         with open(os.devnull, "w") as devnull:
             old_stderr = sys.stderr
@@ -67,14 +67,14 @@ def _load_custom_fonts():
         try:
             import ctypes
 
-            FR_PRIVATE = 0x10
+            fr_private = 0x10
             gdi32 = ctypes.windll.gdi32
             added = [
-                gdi32.AddFontResourceExW(path, FR_PRIVATE, 0) for path in paths
+                gdi32.AddFontResourceExW(path, fr_private, 0) for path in paths
             ]
             _CUSTOM_FONT_LOADED = any(added)
             return _CUSTOM_FONT_LOADED
-        except Exception:
+        except AttributeError:
             return False
     elif sys.platform == "darwin":
         try:
@@ -118,22 +118,28 @@ def _load_custom_fonts():
                         cf.CFRelease(url_ref)
                 _CUSTOM_FONT_LOADED = registered
                 return registered
-        except Exception:
+        except (
+            AttributeError,
+            OSError,
+            UnicodeEncodeError,
+        ):
             return False
     return False
 
 
 def _get_font_family():
-    """Pick the UI font family: bundled Archivo if registered, else a system
-    sans.
-    """
-    import tkinter.font as tkFont
+    """Pick the UI font family: bundled Archivo if registered, else a system sans."""
+    import tkinter as tk
+    import tkinter.font as tkfont
 
     if _CUSTOM_FONT_LOADED:
         return "Archivo"
     try:
-        available = set(tkFont.families())
-    except Exception:
+        available = set(tkfont.families())
+    except (
+        RuntimeError,
+        tk.TclError,
+    ):
         available = set()
     for family in (
         "Segoe UI",
@@ -164,14 +170,20 @@ _ORIENTATION_TRANSPOSE = {
 
 
 def oriented_size(path):
-    """(width, height, orientation) of an image file after EXIF rotation,
-    without decoding.
-    """
+    """Read an image file's (width, height, orientation) after EXIF rotation, without decoding."""
     with Image.open(path) as img:
         width, height = img.size
         try:
             orientation = int(img.getexif().get(_EXIF_ORIENTATION_TAG, 1))
-        except Exception:
+        except (
+            IndexError,
+            OSError,
+            OverflowError,
+            struct.error,
+            SyntaxError,
+            TypeError,
+            ValueError,
+        ):
             orientation = 1
     if orientation in (5, 6, 7, 8):
         width, height = height, width
@@ -185,7 +197,12 @@ def auto_orient_image(img):
     """
     try:
         orientation = img.getexif().get(_EXIF_ORIENTATION_TAG)
-    except Exception as e:
+    except (
+        struct.error,
+        SyntaxError,
+        TypeError,
+        ValueError,
+    ) as e:
         print(f"Warning: Could not read EXIF orientation: {e}")
         return img
     method = _ORIENTATION_TRANSPOSE.get(orientation)
