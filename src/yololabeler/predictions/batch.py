@@ -1,6 +1,4 @@
-"""Pair a source prediction tree with an image tree and import every folder.
-GUI-free.
-"""
+"""Pair a source prediction tree with an image tree and import every folder, GUI-free."""
 
 from __future__ import annotations
 
@@ -18,9 +16,7 @@ from yololabeler.utils import is_image_file
 
 @dataclass(frozen=True)
 class Pair:
-    """One source folder matched to one image folder by their shared relative
-    path.
-    """
+    """One source folder matched to one image folder by their shared relative path."""
 
     rel_path: str
     source_dir: str
@@ -31,9 +27,7 @@ class Pair:
 
 @dataclass
 class BatchPlan:
-    """Matched pairs, the folders that paired with nothing, and colliding
-    source stems.
-    """
+    """Matched pairs, the folders that paired with nothing, and colliding source stems."""
 
     source_root: str
     images_root: str
@@ -46,9 +40,7 @@ class BatchPlan:
 
 @dataclass
 class PairResult:
-    """One pair's import outcome; result is None on a dry run, which writes
-    nothing.
-    """
+    """One pair's import outcome; result is None on a dry run, which writes nothing."""
 
     pair: Pair
     result: ImportResult | None = None
@@ -107,9 +99,7 @@ def _rel(root, path):
 
 
 def _image_dirs(images_root):
-    """rel_path -> image count, for every directory under images_root holding
-    images.
-    """
+    """Map rel_path to image count, for every directory under images_root holding images."""
     found: dict[str, int] = {}
     for dirpath, _dirnames, filenames in os.walk(images_root):
         count = sum(1 for name in filenames if is_image_file(name))
@@ -119,9 +109,7 @@ def _image_dirs(images_root):
 
 
 def _source_dirs(source_root, fmt):
-    """rel_path -> [stem], for every directory under source_root holding source
-    files.
-    """
+    """Map rel_path to its stems, for every directory under source_root holding source files."""
     found: dict[str, list[str]] = {}
     for dirpath, _dirnames, _filenames in os.walk(source_root):
         stems = [stem for stem, _filename in _source_stems(dirpath, fmt)]
@@ -131,9 +119,7 @@ def _source_dirs(source_root, fmt):
 
 
 def _collisions(source_stems):
-    """stem -> sorted rel_paths, for every stem found under more than one
-    source folder.
-    """
+    """Map stem to sorted rel_paths, for every stem found under more than one source folder."""
     seen: dict[str, list[str]] = {}
     for rel_path, stems in source_stems.items():
         for stem in stems:
@@ -146,8 +132,7 @@ def _collisions(source_stems):
 
 
 def plan_pairs(source_root, images_root, fmt):
-    """Pair source folders to image folders strictly by relative path, without
-    writing.
+    """Pair source folders to image folders strictly by relative path, without writing.
 
     A source folder matches an image folder only when their paths relative to
     their own roots are identical; a leaf folder name matching somewhere else
@@ -185,8 +170,7 @@ def plan_pairs(source_root, images_root, fmt):
 
 
 def batch_import(plan, model_name, class_id, user, dry_run=False):
-    """Run import_predictions for every matched pair; write nothing when
-    dry_run.
+    """Run import_predictions for every matched pair; write nothing when dry_run.
 
     The format comes from the plan, so the counts previewed by a dry run and
     the files written by the real run can never be read with two different
@@ -213,9 +197,7 @@ def batch_import(plan, model_name, class_id, user, dry_run=False):
 
 
 def totals(results):
-    """Sum every pair's ImportResult into one BatchTotals; dry-run pairs add
-    nothing.
-    """
+    """Sum every pair's ImportResult into one BatchTotals; dry-run pairs add nothing."""
     total = BatchTotals(pairs=len(results))
     for pair_result in results:
         result = pair_result.result

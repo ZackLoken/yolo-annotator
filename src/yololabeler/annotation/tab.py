@@ -1,17 +1,18 @@
-"""AnnotateTab: annotation canvas, interaction and rendering for the Annotate
-tab.
+"""AnnotateTab: the one canvas images are annotated and reviewed on.
 
 Covers canvas construction, bindings, coordinate conversion, pan/zoom, image
-loading, box/polygon interaction, snapping, vertex streaming, undo/redo, save,
-and canvas rendering.
+loading and stepping, box/polygon interaction, snapping, vertex tracing,
+undo/redo, save, and drawing the image, the annotations, the banner, the legend
+and the help. The predictions are drawn through review/layer.py.
 """
 
+import logging
 import math
 import os
 import sys
 import time
 import tkinter as tk
-import tkinter.font as tkFont
+import tkinter.font as tkfont
 
 from PIL import Image, ImageTk
 
@@ -33,6 +34,8 @@ from yololabeler.review.layer import (
     status_colors_active,
 )
 from yololabeler.utils import auto_orient_image
+
+logger = logging.getLogger(__name__)
 
 # Interaction constants, carried over from the original implementation
 VERTEX_HANDLE_RADIUS = 4  # base vertex marker radius in canvas px
@@ -82,9 +85,7 @@ LEGEND_BORDER = "#444444"
 
 
 def _clamp_delta(delta, lo, hi):
-    """delta held within [lo, hi]; unclamped when lo exceeds hi, a shape too
-    large to fit.
-    """
+    """Hold delta within [lo, hi]; unclamped when lo exceeds hi, a shape too large to fit."""
     if lo > hi:
         return delta
     return max(lo, min(hi, delta))
@@ -94,9 +95,10 @@ class AnnotateTab:
     """Annotate canvas: drawing, zoom/pan, snapping, rendering, undo/redo."""
 
     def __init__(self, app):
+        """Start with no canvas, the image unscaled at the origin and no gesture in progress."""
         self.app = app
         self.engine = app._engine
-        # set in build()
+        # None until build has made it.
         self.canvas: tk.Canvas = None  # type: ignore[assignment]
 
         # View transform
@@ -220,20 +222,20 @@ class AnnotateTab:
 
     # ── Coordinate conversion ────────────────────────────────────────────────
     def canvas_to_image(self, cx, cy):
+        """Convert a canvas point to image pixels under the current zoom and pan."""
         ix = (cx - self.offset_x) / self.scale
         iy = (cy - self.offset_y) / self.scale
         return ix, iy
 
     def image_to_canvas(self, ix, iy):
+        """Convert a point in image pixels to canvas pixels under the current zoom and pan."""
         cx = ix * self.scale + self.offset_x
         cy = iy * self.scale + self.offset_y
         return cx, cy
 
     # ── Load image ───────────────────────────────────────────────────────────
     def load_image(self):
-        """Load the image at a.index with its labels and predictions, then
-        render once.
-        """
+        """Load the image at a.index with its labels and predictions, then render once."""
         a = self.app
         if not a.images or not a.image_folder:
             return
@@ -295,6 +297,7 @@ class AnnotateTab:
                 a.original_image = auto_orient_image(a.original_image)
                 break
             except Exception as e:
+                logger.exception("Could not open %s", img_path)
                 skipped.append(f"{a.images[a.index]} ({e})")
                 a.index += 1
                 if a.index >= len(a.images):
@@ -378,9 +381,7 @@ class AnnotateTab:
         self._request_redraw()
 
     def zoom_centered(self, scale):
-        """Zoom to the zoom level nearest scale with the whole image centred in
-        the canvas.
-        """
+        """Zoom to the zoom level nearest scale with the whole image centered in the canvas."""
         a = self.app
         cw = self.canvas.winfo_width() or 800
         ch = self.canvas.winfo_height() or 600
@@ -446,8 +447,7 @@ class AnnotateTab:
     # ── Visibility and selection ─────────────────────────────────────────────
 
     def visible_annotations(self):
-        """Annotations drawn right now, in draw order; hit-testing uses the
-        same list.
+        """List the annotations drawn right now, in draw order; hit-testing uses the same list.
 
         The review class filter's "All" lifts the class filter but not the kind
         filter, so Box mode still draws only boxes.
@@ -477,16 +477,14 @@ class AnnotateTab:
         return out
 
     def _alive(self, ann_id):
-        """True when ann_id still names an annotation of the document."""
+        """Whether ann_id still names an annotation of the document."""
         doc = self.app.document
         if ann_id is None or doc is None:
             return False
         return any(ann.id == ann_id for ann in doc.annotations)
 
     def select_annotation(self, ann_id):
-        """Select an annotation by id, switching the annotate mode to match its
-        kind.
-        """
+        """Select an annotation by id, switching the annotate mode to match its kind."""
         a = self.app
         if ann_id is not None:
             a._set_mode(a.document.get(ann_id).kind)
@@ -495,8 +493,7 @@ class AnnotateTab:
 
     # ── Canvas resize debounce ───────────────────────────────────────────────
     def _on_canvas_configure(self, event=None):
-        """Keep the zoom across a resize, moving the image with the canvas
-        centre.
+        """Keep the zoom across a resize, moving the image with the canvas center.
 
         The only fit here is the one owed from a load that ran before the
         canvas had its real size; otherwise the user's zoom and pan stand and
@@ -541,11 +538,13 @@ class AnnotateTab:
         self.display_image()
 
     def display_image(self):
+        """Render the canvas and refresh the class controls, unless an image is still loading."""
         if not self._loading:
             self.render()
             self.app._refresh_class_dropdown()
 
-    def toggle_help(self, event=None):
+    def toggle_help(self, _event=None):
+        """Show or hide the help overlay and redraw."""
         a = self.app
         a.show_help = not a.show_help
         self.display_image()
@@ -603,6 +602,7 @@ class AnnotateTab:
         self.app._update_status()
 
     def on_middle_press(self, event):
+        """Start a pan at the pointer and show the move cursor."""
         self.pan_start_x = event.x
         self.pan_start_y = event.y
         self.pan_start_offset_x = self.offset_x
@@ -610,13 +610,15 @@ class AnnotateTab:
         self.canvas.config(cursor="fleur")
 
     def on_middle_drag(self, event):
+        """Move the image by the pointer's travel since the pan started."""
         if self.pan_start_x is None:
             return
         self.offset_x = self.pan_start_offset_x + (event.x - self.pan_start_x)
         self.offset_y = self.pan_start_offset_y + (event.y - self.pan_start_y)
         self._request_redraw()
 
-    def on_middle_release(self, event):
+    def on_middle_release(self, _event):
+        """End the pan and restore the cross cursor."""
         self.pan_start_x = None
         self.pan_start_y = None
         self.canvas.config(cursor="cross")
@@ -721,9 +723,7 @@ class AnnotateTab:
         return max(0, min(a.img_width, ix)), max(0, min(a.img_height, iy))
 
     def _update_snap_indicator(self):
-        """Ring the vertex a click at the pointer would snap to, or hide the
-        ring.
-        """
+        """Ring the vertex a click at the pointer would snap to, or hide the ring."""
         a = self.app
         if (
             a.mode != "polygon"
@@ -787,11 +787,10 @@ class AnnotateTab:
             self._snap_target_dot_item = None
 
     def _maybe_snap(self, ix, iy, exclude=None):
-        """The nearest visible polygon vertex within SNAP_RADIUS screen px,
-        else the point itself.
+        """Return the visible polygon vertex nearest within SNAP_RADIUS screen px, else the point.
 
         Vertices only, never a point along an edge, so a shared boundary reuses
-        the neighbour's own vertices. exclude is an (annotation id, vertex
+        the neighbor's own vertices. exclude is an (annotation id, vertex
         index) to skip, the vertex being dragged.
         """
         a = self.app
@@ -829,7 +828,7 @@ class AnnotateTab:
 
     # ── Mouse event dispatch ─────────────────────────────────────────────────
     def _in_legend(self, event):
-        """True when a canvas point falls on the drawn legend chip or panel."""
+        """Whether an event's point falls on the drawn legend chip or panel."""
         box = self._legend_bbox
         return (
             box is not None
@@ -838,6 +837,10 @@ class AnnotateTab:
         )
 
     def on_button_press(self, event):
+        """Toggle the legend when it is pressed, else hand the press to the current mode.
+
+        A read-only image takes no press but the legend's.
+        """
         self._legend_press = self._in_legend(event)
         if self._legend_press:
             self._legend_open = not self._legend_open
@@ -851,6 +854,7 @@ class AnnotateTab:
             self._poly_press(event)
 
     def on_move_press(self, event):
+        """Drag the whole shape being moved, else hand the drag to the current mode."""
         if self._legend_press:
             return
         if self._shape_move is not None:
@@ -861,6 +865,7 @@ class AnnotateTab:
             self._poly_drag(event)
 
     def on_button_release(self, event):
+        """End a legend press or a whole-shape move, else hand the release to the current mode."""
         if self._legend_press:
             self._legend_press = False
             return
@@ -873,8 +878,7 @@ class AnnotateTab:
 
     # ── Shift+click: insert a vertex on the selected polygon's edge ──────────
     def on_shift_press(self, event):
-        """Insert a vertex where the selected polygon's edge is pressed and
-        start dragging it.
+        """Insert a vertex where the selected polygon's edge is pressed and start dragging it.
 
         Shift is the add-geometry modifier; anywhere else it is an ordinary
         press.
@@ -933,9 +937,7 @@ class AnnotateTab:
         self.display_image()
 
     def _start_shape_move(self, ann, event):
-        """Select a shape and arm a whole-shape move from this press; a plain
-        release just selects.
-        """
+        """Select a shape and arm a whole-shape move from this press; a release alone selects."""
         self.app._selected_annotation_id = ann.id
         self._clear_drag_state()
         self._shape_move = (
@@ -992,8 +994,7 @@ class AnnotateTab:
         self.canvas.config(cursor="cross")
 
     def _delete_annotation(self, ann_id):
-        """Delete an annotation, dropping its item's verdict and resolving an
-        open flag keyed by it.
+        """Delete an annotation, dropping its item's verdict and resolving an open flag keyed by it.
 
         The verdict goes because the item it judged is gone: a miss has no key
         left, and a match's prediction is an unreviewed FP again. The flag has
@@ -1012,6 +1013,12 @@ class AnnotateTab:
         a._update_filter_label()
 
     def on_right_click(self, event):
+        """Discard the polygon in progress, else delete the vertex or the shape under the pointer.
+
+        Only a vertex of the selected polygon is deleted by itself; one that
+        would leave under three takes the polygon with it, and one that would
+        leave no area is kept.
+        """
         a = self.app
         if self._in_legend(event) or not a._editable():
             return
@@ -1069,7 +1076,7 @@ class AnnotateTab:
 
     # ── Box mode ─────────────────────────────────────────────────────────────
     def _unfiltered_item_for(self, ann_id):
-        """The queue item holding that annotation under no filters, or None."""
+        """Return the queue item holding that annotation under no filters, or None."""
         a = self.app
         if a.document is None or a.predictions_blind or not a.matches:
             return None
@@ -1084,8 +1091,7 @@ class AnnotateTab:
         )
 
     def _refresh_review_after_edit(self, ann_id, img_name):
-        """Refresh the review queue after a GT geometry edit, moving its
-        verdict with it.
+        """Refresh the review queue after a GT geometry edit, moving its verdict with it.
 
         When the edit reclassifies the item under a new key (a match that
         became a miss, say), the verdict and flag history move to the new key,
@@ -1126,8 +1132,7 @@ class AnnotateTab:
         self.display_image()
 
     def relabel_annotation(self, ann_id, class_id):
-        """Set an annotation's class as one undo step; False when the image is
-        read-only.
+        """Set an annotation's class as one undo step; False when the image is read-only.
 
         A match keeps its pairing through the change: an annotation drawn by
         hand and matched to a prediction by overlap is linked to it here, since
@@ -1162,8 +1167,11 @@ class AnnotateTab:
         a._box_edit_dirty = False
 
     def _box_edit_hit(self, ann, cx, cy):
-        """Nearest-corner hit within tolerance (returns the fixed opposite
-        corner), else "move" if inside the box body, else None.
+        """Say what a press at canvas point (cx, cy) would edit on a box.
+
+        Returns the corner opposite the nearest one within
+        BOX_CORNER_HIT_RADIUS, which a resize keeps fixed, else "move" within
+        BOX_EDGE_HIT_RADIUS of the outline, else None.
         """
         (x1, y1), (x2, y2) = ann.points
         corners = [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
@@ -1182,9 +1190,7 @@ class AnnotateTab:
         return None
 
     def _box_outline_distance(self, ann, cx, cy):
-        """Canvas-pixel distance from (cx, cy) to the nearest edge of a box
-        annotation.
-        """
+        """Canvas-pixel distance from (cx, cy) to the nearest edge of a box annotation."""
         (x1, y1), (x2, y2) = ann.points
         corners = [
             self.image_to_canvas(x, y)
@@ -1196,12 +1202,11 @@ class AnnotateTab:
         )
 
     def _box_at_outline(self, cx, cy):
-        """The visible box whose outline is nearest (cx, cy) within
-        BOX_EDGE_HIT_RADIUS, or None.
+        """Find the visible box with its outline nearest (cx, cy) in BOX_EDGE_HIT_RADIUS, or None.
 
         Boxes are picked by their outline, never their interior, so a press
         inside a box can start a new box, e.g. a bur sitting inside a
-        neighbour's box.
+        neighbor's box.
         """
         best, best_d = None, BOX_EDGE_HIT_RADIUS
         for ann in self.visible_annotations():
@@ -1213,9 +1218,7 @@ class AnnotateTab:
         return best
 
     def _start_box_move(self, ann, event):
-        """Begin dragging a box by its outline; a release without movement
-        changes nothing.
-        """
+        """Begin dragging a box by its outline; a release without movement changes nothing."""
         a = self.app
         p1, p2 = ann.points
         ix, iy = self.canvas_to_image(event.x, event.y)
@@ -1426,32 +1429,27 @@ class AnnotateTab:
         self._start_polygon(ix, iy)
 
     def _polygon_under_pointer(self, cx, cy):
-        """The id of the polygon whose vertex or outline is under canvas point
-        (cx, cy), or None.
-        """
+        """Return the id of the polygon with a vertex or its outline under (cx, cy), or None."""
         vhit = self._find_nearest_vertex(cx, cy, threshold=SNAP_RADIUS)
         if vhit:
             return vhit[0]
         outlined = self._polygon_at_outline(cx, cy)
         return outlined.id if outlined is not None else None
 
-    def _on_alt_down(self, event=None):
-        """Show the arrow while Alt is held in polygon mode: the next press
-        selects, not draws.
-        """
+    def _on_alt_down(self, _event=None):
+        """Show the arrow while Alt is held in polygon mode: the next press selects, not draws."""
         if (
             self.app.mode == "polygon"
             and self.canvas.cget("cursor") == "cross"
         ):
             self.canvas.config(cursor="arrow")
 
-    def _on_alt_up(self, event=None):
+    def _on_alt_up(self, _event=None):
         if self.canvas.cget("cursor") == "arrow":
             self.canvas.config(cursor="cross")
 
     def on_alt_press(self, event):
-        """Select the polygon under the pointer even where a plain click would
-        snap and start one.
+        """Select the polygon under the pointer even where a plain click would snap and start one.
 
         Anywhere else, or outside polygon mode, it is an ordinary press.
         """
@@ -1479,9 +1477,7 @@ class AnnotateTab:
         a._last_stream_pos = None
 
     def _start_polygon(self, ix, iy):
-        """Start a new polygon at an image point, snapped, and begin streaming
-        if Stream is on.
-        """
+        """Start a new polygon at an image point, snapped, and begin tracing if Trace is on."""
         a = self.app
         ix, iy = self._clamp(*self._maybe_snap(ix, iy))
         a.current_polygon = [(ix, iy)]
@@ -1522,7 +1518,7 @@ class AnnotateTab:
             else:
                 self._hide_snap_indicator()
 
-    def _poly_release(self, event):
+    def _poly_release(self, _event):
         a = self.app
         if (
             a._dragging_vertex is not None
@@ -1609,9 +1605,7 @@ class AnnotateTab:
         return best
 
     def _polygon_outline_distance(self, ann, cx, cy):
-        """Canvas-pixel distance from (cx, cy) to the nearest edge of a polygon
-        annotation.
-        """
+        """Canvas-pixel distance from (cx, cy) to the nearest edge of a polygon annotation."""
         points = ann.points
         n = len(points)
         canvas_pts = [self.image_to_canvas(*p) for p in points]
@@ -1623,8 +1617,9 @@ class AnnotateTab:
         )
 
     def _polygon_at_outline(self, cx, cy):
-        """The visible polygon whose outline is nearest (cx, cy) within
-        BOX_EDGE_HIT_RADIUS, or None.
+        """Find the visible polygon with its outline nearest (cx, cy), or None.
+
+        The outline must be within BOX_EDGE_HIT_RADIUS canvas px of the point.
 
         Like boxes, polygons are picked by their outline, never their interior,
         so a press inside one can start a new polygon there.
@@ -1654,9 +1649,7 @@ class AnnotateTab:
 
     # ── Navigation ───────────────────────────────────────────────────────────
     def next_index(self):
-        """The index a step forward lands on, honouring the active image
-        filter.
-        """
+        """Return the index a step forward lands on, honoring the active image filter."""
         a = self.app
         if a._active_filter != "all" and a._filtered_indices:
             for idx in a._filtered_indices:
@@ -1665,14 +1658,13 @@ class AnnotateTab:
             return a._filtered_indices[0]
         return a.index + 1
 
-    def next_image(self, event=None):
-        """Step to the next image, asking first when this one is not marked
-        complete.
-        """
+    def next_image(self, _event=None):
+        """Step to the next image, asking first when this one is not marked complete."""
         if self.app.confirm_leaving_incomplete():
             self.app.go_to_image(self.next_index())
 
-    def prev_image(self, event=None):
+    def prev_image(self, _event=None):
+        """Step to the previous image the active image filter keeps, wrapping at the first."""
         a = self.app
         if a._active_filter != "all" and a._filtered_indices:
             for idx in reversed(a._filtered_indices):
@@ -1687,10 +1679,8 @@ class AnnotateTab:
     def _push_undo(self):
         self.engine.push_undo()
 
-    def undo_last(self, event=None):
-        """Take back the last in-progress vertex, or else the last document
-        change.
-        """
+    def undo_last(self, _event=None):
+        """Take back the last in-progress vertex, or else the last document change."""
         a = self.app
         if a.current_polygon:
             a._vertex_redo_stack.append(a.current_polygon.pop())
@@ -1701,10 +1691,8 @@ class AnnotateTab:
             self.display_image()
             a.update_title()
 
-    def redo_last(self, event=None):
-        """Put back the last undone in-progress vertex, or else the last undone
-        document change.
-        """
+    def redo_last(self, _event=None):
+        """Put back the last undone in-progress vertex, or else the last undone document change."""
         a = self.app
         if a._vertex_redo_stack:
             a.current_polygon.append(a._vertex_redo_stack.pop())
@@ -1717,9 +1705,7 @@ class AnnotateTab:
 
     # ── Save annotations ─────────────────────────────────────────────────────
     def save_annotations(self):
-        """Save the current document. Returns None or the engine's error
-        message.
-        """
+        """Save the current document. Returns None or the engine's error message."""
         a = self.app
         if a.document is not None:
             print(
@@ -1730,8 +1716,7 @@ class AnnotateTab:
 
     # ── Rendering (absorbed from AnnotateRenderer) ───────────────────────────
     def _symbology(self):
-        """Scale-dependent widths, radii and sizes shared by render and the
-        streaming redraw.
+        """Compute the scale-dependent widths, radii and sizes render and tracing draw with.
 
         Returns (line_w, poly_w, vert_r, sel_vert_r, label_size, dash_a,
         dash_b).
@@ -1749,8 +1734,7 @@ class AnnotateTab:
         return line_w, poly_w, vert_r, sel_vert_r, label_size, dash_a, dash_b
 
     def _draw_current_polygon_vertex(self, i):
-        """Draw vertex i of the polygon in progress and its edge from vertex i
-        - 1.
+        """Draw vertex i of the polygon in progress and its edge from vertex i - 1.
 
         Called by render for every vertex and by streaming for just the newest
         one, so a streamed vertex costs two canvas items rather than a full
@@ -1784,6 +1768,12 @@ class AnnotateTab:
         )
 
     def render(self):
+        """Redraw the whole canvas: the visible part of the image, then everything over it.
+
+        Over it go the predictions with the focused item's own annotation, the
+        other visible annotations, the polygon in progress, the banner, the
+        help, the legend and the snap ring, in that order.
+        """
         a = self.app
         if a.original_image is None:
             return
@@ -2018,8 +2008,7 @@ class AnnotateTab:
         self._update_snap_indicator()
 
     def _legend_classes(self):
-        """Class ids drawn right now: the visible annotations and the
-        predictions shown.
+        """List the class ids drawn now: the visible annotations' and the shown predictions'.
 
         Both follow the canvas's own rules, so the Labels and Predictions
         toggles, the mode, the class filter and the focused item decide the
@@ -2047,14 +2036,12 @@ class AnnotateTab:
         return sorted(ids)
 
     def render_legend(self):
-        """Draw the symbology legend in the lower left: a chip, or the open
-        panel above it.
-        """
+        """Draw the symbology legend in the lower left: a chip, or the open panel above it."""
         a = self.app
         canvas = self.canvas
         ch = canvas.winfo_height() or 800
         font = (a.font_family, 12)
-        fnt = tkFont.Font(family=a.font_family, size=12)
+        fnt = tkfont.Font(family=a.font_family, size=12)
         line_h = fnt.metrics("linespace") + 8
         pad, swatch_w, x0 = 10, 40, 10
         chip = "Legend ▾" if self._legend_open else "Legend ▴"
@@ -2258,14 +2245,12 @@ class AnnotateTab:
         self._legend_bbox = (x0, panel_y0, x0 + max(panel_w, chip_w), chip_y1)
 
     def _draw_block(self, lines, y0, font_size=14):
-        """Draw a padded text block at x 10, y0, shared by the banner and the
-        help overlay; returns its height.
-        """
+        """Draw the banner's or the help's padded text block at x 10, y0; returns its height."""
         canvas = self.canvas
         font_family = "Menlo" if sys.platform == "darwin" else "Consolas"
         pad = 14
 
-        fnt = tkFont.Font(family=font_family, size=font_size)
+        fnt = tkfont.Font(family=font_family, size=font_size)
         line_height = fnt.metrics("linespace") + 2
         max_text_w = max(fnt.measure(ln) for ln in lines) if lines else 100
 
@@ -2296,6 +2281,7 @@ class AnnotateTab:
         return block_h
 
     def render_help(self, y0=10):
+        """Draw the help overlay from y0 down, holding what applies now, when it is on."""
         a = self.app
         if not a.show_help:
             return

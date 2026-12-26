@@ -57,12 +57,12 @@ class TestAnnotationStats:
         assert again.image_status("a.jpg") == "complete"
         assert again.is_blind("a.jpg")
         rec = again.completion("a.jpg")
-        assert (
-            rec["by"] == "ren"
-            and rec["blind"]
-            and rec["annotation_count"] == 4
-        )
-        assert rec["model"] is None and rec["at"] and rec["open_flags"] == 2
+        assert rec["by"] == "ren"
+        assert rec["blind"]
+        assert rec["annotation_count"] == 4
+        assert rec["model"] is None
+        assert rec["at"]
+        assert rec["open_flags"] == 2
 
     def test_set_blind_off(self, tmp_path):
         stats, _ = AnnotationStats.load(tmp_path / "s.json")

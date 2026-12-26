@@ -42,13 +42,16 @@ class TestWindowGeometry:
 
     def test_a_narrow_screen_clamps_the_window_inside_it(self):
         w, h, x, y = self.parse(gui.window_geometry(1366, 768, 1600, 800))
-        assert w <= 1366 and h <= 768
-        assert x + w <= 1366 and y + h <= 768
+        assert w <= 1366
+        assert h <= 768
+        assert x + w <= 1366
+        assert y + h <= 768
 
     def test_the_window_never_starts_off_the_left_or_top(self):
         for screen in ((1024, 600), (1366, 768), (3840, 2160)):
             _, _, x, y = self.parse(gui.window_geometry(*screen, 1600, 800))
-            assert x >= 0 and y >= 0
+            assert x >= 0
+            assert y >= 0
 
     def test_the_taskbar_allowance_keeps_the_bottom_clear(self):
         _w, h, _x, y = self.parse(gui.window_geometry(1920, 1080, 1600, 1080))
@@ -60,7 +63,8 @@ class TestWindowGeometry:
         w, h, x, y = self.parse(
             gui.window_geometry(1920, 1080, 1600, 800, scaling=1.5)
         )
-        assert x + w * 1.5 <= 1920 and y + h * 1.5 <= 1080
+        assert x + w * 1.5 <= 1920
+        assert y + h * 1.5 <= 1080
         assert x == int(1920 - w * 1.5) // 2
 
     def test_unit_scaling_leaves_the_unscaled_result_unchanged(self):

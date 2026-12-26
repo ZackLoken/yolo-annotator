@@ -5,8 +5,9 @@ dependencies:
   - python=3.14
   - pip
   - pip:
-      - --extra-index-url https://download.pytorch.org/whl/cu130
-      - torch
-      - torchvision
+      # The label holds both to this index's CUDA build, for Windows and Linux.
+      - --extra-index-url https://download.pytorch.org/whl/cu134
+      - torch==2.16.0+cu134
+      - torchvision==0.29.2+cu134
       - ultralytics
-      - -e .[packaging,test,lint]
+      - -e .[packaging,test]

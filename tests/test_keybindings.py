@@ -66,8 +66,10 @@ class TestHelpLines:
         assert described["toggle_snap"] not in text
         assert described["accept"] not in text
         assert described["toggle_mode"] in text
-        assert "Drag vertex" not in text and "Double-click" not in text
-        assert "Drag a corner" in text and "Middle-click drag" in text
+        assert "Drag vertex" not in text
+        assert "Double-click" not in text
+        assert "Drag a corner" in text
+        assert "Middle-click drag" in text
 
 
 # ── README ──────────────────────────────────────────────────────────────────

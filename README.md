@@ -27,8 +27,9 @@ cd yolo-annotator
 pip install -e .
 ```
 
-Or as a conda environment named `yolo`, with every extra plus CUDA PyTorch and
-Ultralytics for producing predictions to import:
+Or, on Windows or Linux, as a conda environment named `yolo`, with the packaging
+and test extras, the CUDA build of PyTorch and torchvision that `environment.yml`
+pins, and Ultralytics for producing predictions to import:
 
 ```bash
 conda env create -f environment.yml

@@ -1,6 +1,4 @@
-"""ReviewPanel: the status-bar strip, queue stepping, filters and threshold
-(spec 5.1).
-"""
+"""ReviewPanel: the status-bar strip, queue stepping, filters and threshold."""
 
 from __future__ import annotations
 
@@ -35,6 +33,7 @@ class ReviewPanel:
     """Owns the review strip and the queue over the current image."""
 
     def __init__(self, app):
+        """Take the review engine app holds; build makes the widgets."""
         self.app = app
         self.engine = app._review
         self.counts_text = ""
@@ -125,7 +124,7 @@ class ReviewPanel:
         )
         self.conf_entry.pack(side="left", padx=(0, 8))
         self.conf_entry.bind("<Return>", self._on_conf_enter)
-        self.conf_entry.bind("<FocusOut>", lambda e: self._show_threshold())
+        self.conf_entry.bind("<FocusOut>", lambda _e: self._show_threshold())
         self._label(left, "Type").pack(side="left", padx=(0, 2))
         self.type_var = tk.StringVar(value="All")
         self.type_dd = self._combo(
@@ -177,7 +176,7 @@ class ReviewPanel:
         self.item_entry.pack(side="right", padx=(2, 0))
         self.item_entry.bind("<Return>", self._on_item_enter)
         self.item_entry.bind(
-            "<FocusOut>", lambda e: self._show_item_position()
+            "<FocusOut>", lambda _e: self._show_item_position()
         )
         self.prev_item_btn = self._button(
             right, "◀ Prev", 70, lambda: self.step(-1), size=12
@@ -242,10 +241,10 @@ class ReviewPanel:
             )
 
     def adopt_orphan_verdicts(self):
-        """Move verdicts the old pairing filed under annotation ids onto their
-        matches, for the loaded image; returns how many moved.
+        """Move verdicts the old pairing filed under annotation ids onto their matches.
 
-        Skipped on a read-only image, a blind one and one with no predictions.
+        Covers the loaded image and returns how many moved. Skipped on a
+        read-only image, a blind one and one with no predictions.
         """
         a = self.app
         if a.document is None or a.predictions_blind or not a.predictions:
@@ -259,9 +258,7 @@ class ReviewPanel:
         return self.engine.adopt_orphan_verdicts(a.images[a.index], items)
 
     def refresh(self, keep_focus=True):
-        """Rerun matching and rebuild the queue; called after every document
-        change.
-        """
+        """Rerun matching and rebuild the queue; called after every document change."""
         a = self.app
         if a.document is None or a.predictions_blind or not a.predictions:
             a.queue, a.matches, a.shape_statuses = [], {}, None
@@ -314,9 +311,7 @@ class ReviewPanel:
         a._annotate_tab.display_image()
 
     def first_unreviewed(self):
-        """Index of the first queue item with no verdict, 0 when every item has
-        one.
-        """
+        """Index of the first queue item with no verdict, 0 when every item has one."""
         a = self.app
         for i, item in enumerate(a.queue):
             if item.key not in a.verdicts:
@@ -324,8 +319,7 @@ class ReviewPanel:
         return 0
 
     def next_unreviewed_after(self, path, key):
-        """Queue index of the first unreviewed item after key along path,
-        wrapping.
+        """Queue index of the first unreviewed item after key along path, wrapping.
 
         path is the list of item keys in path order taken before the last
         verdict; a key no longer in the queue is skipped. Falls back to
@@ -342,9 +336,7 @@ class ReviewPanel:
     # ── stepping ───────────────────────────────────────────────────────────
 
     def focus_item(self, index, zoom=True, switch_class=True):
-        """Focus a queue item, set mode (and optionally class) to match it,
-        zoom to it (spec 4.4).
-        """
+        """Focus a queue item, set mode (and optionally class) to match it, zoom to it."""
         a = self.app
         if not a.queue:
             return
@@ -381,8 +373,7 @@ class ReviewPanel:
             self.focus_item(self.app.queue_index + delta)
 
     def _show_item_position(self):
-        """Write the focused item's position and the queue length into the
-        stepper.
+        """Write the focused item's position and the queue length into the stepper.
 
         Forces the entry back to "normal" first, as _show_threshold does: a
         disabled Tk entry silently ignores delete/insert, and update_labels
@@ -395,7 +386,7 @@ class ReviewPanel:
             self.item_entry.insert(0, str(a.queue_index + 1))
         self.item_total_label.configure(text=f"/ {len(a.queue)}")
 
-    def _on_item_enter(self, event=None):
+    def _on_item_enter(self, _event=None):
         """Focus the typed queue position, reverting anything out of range."""
         text = self.item_entry.get().strip()
         if not text:
@@ -412,8 +403,7 @@ class ReviewPanel:
         self.app.canvas.focus_set()
 
     def on_reviewed_toggled(self):
-        """Clear the focused item's verdict when the box is unticked; ticking
-        does nothing.
+        """Clear the focused item's verdict when the box is unticked; ticking does nothing.
 
         A verdict is accepted or rejected, which a two-state box cannot say, so
         the box only reports that one exists and takes it back. It does not
@@ -429,7 +419,7 @@ class ReviewPanel:
         self.refresh()
 
     def current_item(self):
-        """The focused QueueItem, or None when the queue is empty."""
+        """Return the focused QueueItem, or None when the queue is empty."""
         a = self.app
         if a.queue and 0 <= a.queue_index < len(a.queue):
             return a.queue[a.queue_index]
@@ -448,10 +438,8 @@ class ReviewPanel:
         self.conf_entry.delete(0, "end")
         self.conf_entry.insert(0, f"{self.app.conf_threshold:.2f}")
 
-    def _on_conf_enter(self, event=None):
-        """Apply the typed confidence threshold, reverting anything out of
-        range.
-        """
+    def _on_conf_enter(self, _event=None):
+        """Apply the typed confidence threshold, reverting anything out of range."""
         try:
             value = float(self.conf_entry.get())
         except ValueError:
@@ -464,9 +452,7 @@ class ReviewPanel:
         self.app.canvas.focus_set()
 
     def set_threshold(self, value):
-        """Store the confidence threshold on the state and the engine, then
-        rematch.
-        """
+        """Store the confidence threshold on the state and the engine, then rematch."""
         self.app.conf_threshold = value
         self.engine.conf_threshold = value
         self._show_threshold()
@@ -479,15 +465,17 @@ class ReviewPanel:
         self.app.canvas.focus_set()
 
     def show_class_filter(self, labels, selected):
-        """Fill the Class filter with labels, a class id to label map, and show
-        the selected class id, or "all".
+        """Fill the Class filter with labels, a class id to label map, and show selected in it.
+
+        selected is a class id, or "all".
         """
         self.class_dd.configure(values=["All", *labels.values()])
         self.class_var.set(labels.get(selected, "All"))
 
     def on_class_changed(self, choice):
-        """Filter the queue and the drawn shapes by class; the class new shapes
-        are drawn in is not changed.
+        """Filter the queue and the drawn shapes by class.
+
+        The class new shapes are drawn in is not changed.
         """
         a = self.app
         try:
@@ -513,9 +501,7 @@ class ReviewPanel:
     # ── labels ─────────────────────────────────────────────────────────────
 
     def update_labels(self):
-        """Refresh the item counter, the counts text for the window title and
-        the accept/reject button state.
-        """
+        """Refresh the item position, the counts in the title and the strip's enabled state."""
         a = self.app
         item = self.current_item()
         self._show_item_position()

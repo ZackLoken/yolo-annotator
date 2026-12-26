@@ -103,9 +103,7 @@ def pred(pid, x1, y1, x2, y2, cid=0, conf=0.9):
 
 @pytest.fixture
 def scene():
-    """One matched box, one model miss, one false positive, one low-confidence
-    pred.
-    """
+    """One matched box, one model miss, one false positive, one low-confidence pred."""
     doc = Document("img_001.jpg", 640, 480)
     doc.add(new_annotation("box", ((10, 10), (110, 110)), 0, "z"))
     doc.add(new_annotation("box", ((300, 300), (400, 400)), 0, "z"))
@@ -118,7 +116,7 @@ def scene():
 
 
 def of_kind(queue, kind):
-    """The one queue item of that kind."""
+    """Return the one queue item of that kind."""
     (item,) = [q for q in queue if q.kind == kind]
     return item
 
@@ -134,7 +132,8 @@ class TestQueue:
         assert of_kind(queue, "fp").key == "h:1"
         assert of_kind(queue, "fn").key == doc.annotations[1].id
         tp = of_kind(queue, "tp")
-        assert tp.key == "h:0" and tp.annotation is doc.annotations[0]
+        assert tp.key == "h:0"
+        assert tp.annotation is doc.annotations[0]
         assert tp.iou == pytest.approx(0.9238, abs=0.001)
 
     def test_queue_follows_the_nearest_neighbour_path_from_the_top_left(
@@ -287,15 +286,12 @@ class TestActions:
         action, created = apply_accept(doc, item, "ren")
         assert action == "accepted"
         assert created in doc.annotations
-        assert created.source == "accepted" and created.prediction_id == "h:1"
-        assert (
-            created.confidence == pytest.approx(0.9)
-            and created.author == "ren"
-        )
-        assert (
-            created.points == ((500.0, 20.0), (560.0, 80.0))
-            and created.class_id == 0
-        )
+        assert created.source == "accepted"
+        assert created.prediction_id == "h:1"
+        assert created.confidence == pytest.approx(0.9)
+        assert created.author == "ren"
+        assert created.points == ((500.0, 20.0), (560.0, 80.0))
+        assert created.class_id == 0
 
     def test_accept_clamps_an_edge_of_frame_prediction_to_the_image(
         self, scene
@@ -340,9 +336,11 @@ class TestActions:
             doc, preds, match_document(doc, preds, 0.6, 0.5), {}
         )
         action, removed = apply_reject(doc, of_kind(queue, "tp"))
-        assert action == "rejected" and removed not in doc.annotations
+        assert action == "rejected"
+        assert removed not in doc.annotations
         action, removed = apply_reject(doc, of_kind(queue, "fn"))
-        assert removed not in doc.annotations and doc.annotations == []
+        assert removed not in doc.annotations
+        assert doc.annotations == []
 
 
 # ── verdict persistence ─────────────────────────────────────────────────────
@@ -360,12 +358,12 @@ class TestVerdicts:
         )
         engine.record_verdict("img_001.jpg", item, "rejected", "ren")
         v = engine.verdicts("img_001.jpg")["h:1"]
-        assert (
-            v["action"] == "rejected"
-            and v["by"] == "ren"
-            and v["class_id"] == 0
-        )
-        assert v["conf"] == pytest.approx(0.9) and v["iou"] is None and v["at"]
+        assert v["action"] == "rejected"
+        assert v["by"] == "ren"
+        assert v["class_id"] == 0
+        assert v["conf"] == pytest.approx(0.9)
+        assert v["iou"] is None
+        assert v["at"]
         engine.save_review_state()
         engine.load_review_state()
         assert "h:1" in engine.verdicts("img_001.jpg")
@@ -448,7 +446,8 @@ class TestVerdicts:
         with open(path, "w", encoding="utf-8") as f:
             f.write("{")
         moved = engine.load_review_state()
-        assert moved and moved.startswith(path + ".corrupt-")
+        assert moved
+        assert moved.startswith(path + ".corrupt-")
         assert engine.state._review_state == {}
 
 
@@ -509,7 +508,8 @@ class TestImgStatus:
             verdicts,
             filter_status="reviewed",
         )
-        assert len(filtered) == 1 and len(full_queue) == 3
+        assert len(filtered) == 1
+        assert len(full_queue) == 3
         engine.update_img_status("img_001.jpg")
         assert (
             engine.state._review_state["image"]["img_001.jpg"]["img_status"]
@@ -563,7 +563,8 @@ class TestMigrateCentreEntries:
         dropped = engine.migrate_centre_entries("img_001.jpg", preds, 640, 480)
         assert dropped == 1
         v = engine.verdicts("img_001.jpg")
-        assert v["h:1"]["action"] == "rejected" and v["h:1"]["by"] == "zack"
+        assert v["h:1"]["action"] == "rejected"
+        assert v["h:1"]["by"] == "zack"
         assert (
             "detections"
             not in engine.state._review_state["image"]["img_001.jpg"]
@@ -599,16 +600,12 @@ class TestFlags:
         )
         flag_item(flag_engine, item, "maybe a leaf", "ren")
         flag = flag_engine.open_flag("img_001.jpg", item.key)
-        assert (
-            flag["comment"] == "maybe a leaf"
-            and flag["by"] == "ren"
-            and flag["at"]
-        )
-        assert (
-            flag["kind"] == "fp"
-            and not flag["resolved"]
-            and flag["edited_by"] is None
-        )
+        assert flag["comment"] == "maybe a leaf"
+        assert flag["by"] == "ren"
+        assert flag["at"]
+        assert flag["kind"] == "fp"
+        assert not flag["resolved"]
+        assert flag["edited_by"] is None
         assert flag_engine.verdicts("img_001.jpg") == {}
         assert flag_engine.open_flag_keys("img_001.jpg") == {item.key}
 
@@ -623,8 +620,10 @@ class TestFlags:
         flag_item(flag_engine, item, "", "ren")
         flag_item(flag_engine, item, "two burs?", "scott")
         (entry,) = flag_engine.flags("img_001.jpg")[item.key]
-        assert entry["comment"] == "two burs?" and entry["by"] == "ren"
-        assert entry["edited_by"] == "scott" and entry["edited_at"]
+        assert entry["comment"] == "two burs?"
+        assert entry["by"] == "ren"
+        assert entry["edited_by"] == "scott"
+        assert entry["edited_at"]
 
     def test_saving_an_unchanged_comment_records_no_edit(
         self, flag_engine, scene
@@ -652,11 +651,9 @@ class TestFlags:
         flag_engine.resolve_flag("img_001.jpg", item.key, "zack")
         assert flag_engine.open_flag("img_001.jpg", item.key) is None
         (entry,) = flag_engine.flags("img_001.jpg")[item.key]
-        assert (
-            entry["resolved"]
-            and entry["resolved_by"] == "zack"
-            and entry["resolved_at"]
-        )
+        assert entry["resolved"]
+        assert entry["resolved_by"] == "zack"
+        assert entry["resolved_at"]
         assert entry["resolved_note"] is None
         flag_item(flag_engine, item, "again", "ren")
         assert len(flag_engine.flags("img_001.jpg")[item.key]) == 2
@@ -759,10 +756,8 @@ class TestFlags:
 
 
 class TestAdoptOrphanVerdicts:
-    def tp_item(self, engine):
-        """A match whose annotation is linked to its prediction, as an accept
-        leaves it, plus the document it lives in.
-        """
+    def tp_item(self):
+        """Build a match with its annotation linked to its prediction, as an accept leaves it."""
         doc = Document("img_001.jpg", 640, 480)
         p = pred("h:0", 10, 10, 110, 110)
         ann = new_annotation(
@@ -784,18 +779,20 @@ class TestAdoptOrphanVerdicts:
         }
 
     def test_moves_the_verdict_to_the_prediction_key(self, engine):
-        item = self.tp_item(engine)
+        item = self.tp_item()
         verdicts = engine.verdicts("img_001.jpg")
         verdicts[item.annotation.id] = self.verdict()
         assert engine.adopt_orphan_verdicts("img_001.jpg", [item]) == 1
         assert item.annotation.id not in verdicts
         moved = verdicts["h:0"]
-        assert moved["action"] == "accepted" and moved["by"] == "karen"
+        assert moved["action"] == "accepted"
+        assert moved["by"] == "karen"
         assert moved["at"] == "2026-10-01T10:40:41"
-        assert moved["kind"] == "tp" and moved["iou"] == 1.0
+        assert moved["kind"] == "tp"
+        assert moved["iou"] == 1.0
 
     def test_never_overwrites_a_verdict_on_the_prediction_key(self, engine):
-        item = self.tp_item(engine)
+        item = self.tp_item()
         verdicts = engine.verdicts("img_001.jpg")
         verdicts[item.annotation.id] = self.verdict("a")
         verdicts["h:0"] = self.verdict("b")
@@ -813,7 +810,7 @@ class TestAdoptOrphanVerdicts:
         before = dict(verdicts)
         assert engine.adopt_orphan_verdicts("img_001.jpg", items) == 0
         assert verdicts == before
-        match = self.tp_item(engine)
+        match = self.tp_item()
         assert engine.adopt_orphan_verdicts("img_001.jpg", [match]) == 0
         assert verdicts == before
 
@@ -835,9 +832,7 @@ class TestAdoptOrphanVerdicts:
 
 class TestLinkedPairing:
     def accepted(self, doc, p, points=None, class_id=None):
-        """An annotation made by accepting prediction p, as apply_accept
-        does.
-        """
+        """Add an annotation made by accepting prediction p, as apply_accept does."""
         ann = new_annotation(
             "box",
             points or p.points,
@@ -854,7 +849,8 @@ class TestLinkedPairing:
         p = pred("h:0", 10, 10, 110, 110)
         ann = self.accepted(doc, p, ((10, 10), (60, 60)))
         (item,) = build_queue(doc, [p], match_document(doc, [p], 0.5, 0.5), {})
-        assert item.kind == "tp" and item.key == "h:0"
+        assert item.kind == "tp"
+        assert item.key == "h:0"
         assert item.annotation.id == ann.id
 
     def test_relabeled_annotation_keeps_the_pair(self):
@@ -862,7 +858,8 @@ class TestLinkedPairing:
         p = pred("h:0", 10, 10, 110, 110)
         self.accepted(doc, p, class_id=1)
         (item,) = build_queue(doc, [p], match_document(doc, [p], 0.5, 0.5), {})
-        assert item.kind == "tp" and item.key == "h:0"
+        assert item.kind == "tp"
+        assert item.key == "h:0"
         assert item.prediction.class_id == 0
         assert item.class_id == 0
 
@@ -873,7 +870,8 @@ class TestLinkedPairing:
         exact = self.accepted(doc, p)
         queue = build_queue(doc, [p], match_document(doc, [p], 0.5, 0.5), {})
         tp = of_kind(queue, "tp")
-        assert tp.annotation.id == exact.id and tp.key == "h:0"
+        assert tp.annotation.id == exact.id
+        assert tp.key == "h:0"
         assert of_kind(queue, "fn").annotation.id == stale.id
 
     def test_link_to_an_absent_prediction_falls_back_to_iou(self):
@@ -883,7 +881,8 @@ class TestLinkedPairing:
         (item,) = build_queue(
             doc, [now], match_document(doc, [now], 0.5, 0.5), {}
         )
-        assert item.kind == "tp" and item.key == "h:0"
+        assert item.kind == "tp"
+        assert item.key == "h:0"
 
     def test_unlinked_annotation_still_matches_by_iou(self, scene):
         doc, preds = scene

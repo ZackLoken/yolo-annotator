@@ -29,7 +29,7 @@ def tk_root():
 
 @pytest.fixture
 def canvas(tk_root):
-    """A real Tk Canvas, empty at the start of each test."""
+    """Make a real Tk Canvas, empty at the start of each test."""
     c = tk.Canvas(tk_root, width=200, height=200)
     yield c
     c.destroy()
@@ -120,21 +120,27 @@ class TestRoundedRect:
         assert canvas.itemcget(item, "outline") == "white"
         assert "p" in canvas.gettags(item)
         x0, y0, x1, y1 = canvas.bbox(item)
-        assert x0 <= 10 and y0 <= 20 and x1 >= 110 and y1 >= 70
+        assert x0 <= 10
+        assert y0 <= 20
+        assert x1 >= 110
+        assert y1 >= 70
 
     def test_sides_stay_straight_between_the_corners(self, canvas):
         item = rounded_rect(canvas, 0, 0, 100, 50, radius=6)
         coords = canvas.coords(item)
         xs, ys = coords[0::2], coords[1::2]
-        assert (
-            min(xs) == 0 and max(xs) == 100 and min(ys) == 0 and max(ys) == 50
-        )
-        assert xs.count(0) >= 3 and xs.count(100) >= 3
+        assert min(xs) == 0
+        assert max(xs) == 100
+        assert min(ys) == 0
+        assert max(ys) == 50
+        assert xs.count(0) >= 3
+        assert xs.count(100) >= 3
 
     def test_radius_is_clamped_to_half_the_shorter_side(self, canvas):
         item = rounded_rect(canvas, 0, 0, 100, 8, radius=20)
         ys = canvas.coords(item)[1::2]
-        assert min(ys) == 0 and max(ys) == 8
+        assert min(ys) == 0
+        assert max(ys) == 8
 
 
 # ── place_label ───────────────────────────────────────────────────────────
@@ -179,19 +185,19 @@ class TestPlaceLabel:
 
 
 class TestCachedFontStaleInterpreter:
-    """A cached Font is bound to the Tk interpreter live when it was built; a
-    stale one (its interpreter torn down) must be rebuilt, not raise."""
+    """A cached Font whose Tk interpreter was torn down is rebuilt, never raised from."""
 
     FONT = ("Arial", 11, "bold")
 
+    @pytest.mark.usefixtures("tk_root")
     def test_rebuilds_when_the_cached_font_reports_a_destroyed_interpreter(
-        self, tk_root, monkeypatch
+        self, monkeypatch
     ):
         _font_cache.pop(self.FONT, None)
         first = _cached_font(self.FONT)
         first.metrics("linespace")  # sanity check: a real, working Font
 
-        def stale_metrics(*args, **kwargs):
+        def stale_metrics(*_args, **_kwargs):
             raise tk.TclError(
                 'can\'t invoke "font" command: application has been destroyed'
             )

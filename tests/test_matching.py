@@ -1,7 +1,9 @@
 """Tests for yololabeler.matching — geometry helpers and matching engine."""
 
 import pytest
+from shapely.errors import GEOSException
 from shapely.geometry import Polygon as ShapelyPolygon
+from shapely.validation import make_valid
 
 from yololabeler.matching import (
     box_iou,
@@ -99,6 +101,23 @@ class TestPolygonIou:
         g2 = ShapelyPolygon([(5, 5), (6, 5), (6, 6), (5, 6)])
         assert polygon_iou(g1, g1.area, g2, g2.area) == 0.0
 
+    def test_shapes_too_far_apart_to_intersect_count_as_no_overlap(self):
+        g1 = make_valid(
+            ShapelyPolygon(
+                [
+                    (1e20, 0),
+                    (-1e16, 5),
+                    (1e20, 1e20),
+                    (-1e16, 0),
+                    (-1e16, 1e20),
+                ]
+            )
+        )
+        g2 = ShapelyPolygon([(1e20, 1e12), (1e15, 5), (1e16, 5)])
+        with pytest.raises(GEOSException):
+            g1.intersection(g2)
+        assert polygon_iou(g1, g1.area, g2, g2.area) == 0.0
+
 
 # ── polygon_area ────────────────────────────────────────────────────────────
 
@@ -181,19 +200,15 @@ class TestComputeMatches:
         result = compute_matches(
             [], [(pts, 0)], [(0, 0, 10, 10, 0, 0.9)], [], iou_threshold=0.5
         )
-        assert (
-            result["tp"] == []
-            and len(result["fp"]) == 1
-            and len(result["fn"]) == 1
-        )
+        assert result["tp"] == []
+        assert len(result["fp"]) == 1
+        assert len(result["fn"]) == 1
         result = compute_matches(
             [(0, 0, 10, 10, 0)], [], [], [(pts, 0, 0.9)], iou_threshold=0.5
         )
-        assert (
-            result["tp"] == []
-            and len(result["fp"]) == 1
-            and len(result["fn"]) == 1
-        )
+        assert result["tp"] == []
+        assert len(result["fp"]) == 1
+        assert len(result["fn"]) == 1
 
     def test_greedy_best_iou_wins(self):
         """When two predictions match the same GT, the higher-IoU pair wins."""
@@ -219,7 +234,8 @@ class TestComputeMatchesLinks:
         links = [(("box", 0), ("box", 0))]
         result = compute_matches(gt, [], pred, [], links=links)
         assert len(result["tp"]) == 1
-        assert result["fp"] == [] and result["fn"] == []
+        assert result["fp"] == []
+        assert result["fn"] == []
         assert result["tp"][0][5] == 1  # the annotation's class
 
     def test_link_pairs_below_the_iou_threshold(self):
@@ -265,7 +281,8 @@ class TestComputeMatchesLinks:
         result = compute_matches(
             gt, [], pred, [], conf_threshold=0.25, links=links
         )
-        assert result["tp"] == [] and result["fp"] == []
+        assert result["tp"] == []
+        assert result["fp"] == []
         assert len(result["fn"]) == 1
 
     def test_link_between_shapes_that_do_not_overlap_is_ignored(self):
@@ -274,7 +291,8 @@ class TestComputeMatchesLinks:
         links = [(("box", 0), ("box", 0))]
         result = compute_matches(gt, [], pred, [], links=links)
         assert result["tp"] == []
-        assert len(result["fp"]) == 1 and len(result["fn"]) == 1
+        assert len(result["fp"]) == 1
+        assert len(result["fn"]) == 1
 
     def test_link_between_a_box_and_a_polygon_is_ignored(self):
         pts = [(0, 0), (10, 0), (10, 10), (0, 10)]

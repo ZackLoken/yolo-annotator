@@ -11,9 +11,7 @@ from yololabeler.state import AppState
 
 @pytest.fixture
 def tab():
-    """An AnnotateTab over a bare AppState; visible_annotations needs no
-    canvas.
-    """
+    """Build an AnnotateTab over a bare AppState; visible_annotations needs no canvas."""
     state = AppState()
     state._engine = AnnotationEngine(state)
     state.document = Document("a.jpg", 640, 480)
@@ -21,9 +19,7 @@ def tab():
 
 
 def add(tab, kind, class_id):
-    """Append an annotation of the given kind and class to the fixture's
-    document.
-    """
+    """Append an annotation of the given kind and class to the fixture's document."""
     points = (
         ((0, 0), (10, 10)) if kind == "box" else ((0, 0), (10, 0), (10, 10))
     )

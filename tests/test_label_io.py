@@ -25,7 +25,8 @@ class TestWriteDetectLabels:
         boxes = [(192.0, 96.0, 448.0, 384.0, 0)]
         write_detect_labels(p, boxes, IMG_W, IMG_H)
         rows = parse_label_file(p, "box", IMG_W, IMG_H).rows
-        assert len(rows) == 1 and rows[0].class_id == 0
+        assert len(rows) == 1
+        assert rows[0].class_id == 0
         for a, b in zip(
             boxes[0][:4],
             (*rows[0].points[0], *rows[0].points[1]),
@@ -53,7 +54,8 @@ class TestWriteSegmentLabels:
         polys = [([(0.0, 0.0), (640.0, 0.0), (320.0, 480.0)], 1)]
         write_segment_labels(p, polys, IMG_W, IMG_H)
         rows = parse_label_file(p, "polygon", IMG_W, IMG_H).rows
-        assert len(rows) == 1 and rows[0].class_id == 1
+        assert len(rows) == 1
+        assert rows[0].class_id == 1
         for (ax, ay), (bx, by) in zip(
             polys[0][0], rows[0].points, strict=True
         ):
@@ -88,7 +90,8 @@ class TestFormatLines:
 class TestParseLabelFile:
     def test_missing_file_is_empty(self, tmp_path):
         result = parse_label_file(tmp_path / "none.txt", "box", 100, 100)
-        assert result.rows == [] and result.rejected == []
+        assert result.rows == []
+        assert result.rejected == []
 
     def test_reports_rejected_line_numbers(self, tmp_path):
         p = tmp_path / "a.txt"

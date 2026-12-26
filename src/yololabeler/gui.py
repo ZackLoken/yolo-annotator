@@ -44,8 +44,7 @@ from yololabeler.utils import (
 
 
 class FitToContentMixin:
-    """Grow a CustomTkinter dialog to fit its contents after a monitor DPI
-    change.
+    """Grow a CustomTkinter dialog to fit its contents after a monitor DPI change.
 
     On a DPI change CTkToplevel scales the window's last size by the DPI ratio
     and pins it (customtkinter/windows/ctk_toplevel.py _set_scaling), but text
@@ -72,9 +71,7 @@ class FitToContentToplevel(FitToContentMixin, ctk.CTkToplevel):
 
 
 class FitToContentInputDialog(FitToContentMixin, ctk.CTkInputDialog):
-    """A CTkInputDialog that stays large enough for its contents across
-    monitors.
-    """
+    """A CTkInputDialog that stays large enough for its contents across monitors."""
 
 
 # Zoom for the whole-canopy pass for FNs once a sweep is done; the user chose
@@ -119,6 +116,11 @@ DEFAULT_CLASS_COLORS = [
 
 
 class YoloLabeler:
+    """The main window: the canvas, the toolbar, the status bar and the open folder.
+
+    A name in _STATE_ATTRS is read from and written to the AppState it holds.
+    """
+
     # Attributes transparently forwarded to self._state (AppState). Everything
     # else lives directly on self (GUI widgets, view transform, etc.).
     _STATE_ATTRS = frozenset(
@@ -226,6 +228,11 @@ class YoloLabeler:
         object.__setattr__(self, name, value)
 
     def __init__(self, root, image_folder=None, class_names=None):
+        """Build the window on root and open image_folder, or show the open-folder prompt.
+
+        class_names maps class ids to names, added to each folder's own where
+        its classes.json has none for the id.
+        """
         self.root = root
         # All annotation/review data defaults live in AppState; only values
         # that differ from those defaults are set here.
@@ -585,7 +592,13 @@ class YoloLabeler:
                 self._logo_image = ImageTk.PhotoImage(logo)
                 lbl = tk.Label(parent, image=self._logo_image, bg=BG_COLOR)
                 lbl.pack(side="left", padx=(4, 4))
-            except Exception:
+            except (
+                Image.DecompressionBombError,
+                IndexError,
+                OSError,
+                SyntaxError,
+                ValueError,
+            ):
                 self._logo_fallback(parent)
         else:
             self._logo_fallback(parent)
@@ -600,10 +613,8 @@ class YoloLabeler:
 
     # ── Bindings ─────────────────────────────────────────────────────────────
     @property
-    def ACTIONS(self):
-        """Every Binding.action in KEY_BINDINGS mapped to the method that runs
-        it.
-        """
+    def actions(self):
+        """Every Binding.action in KEY_BINDINGS mapped to the method that runs it."""
         tab, panel = self._annotate_tab, self._review_panel
         actions = {
             "prev_image": tab.prev_image,
@@ -631,31 +642,25 @@ class YoloLabeler:
         return actions
 
     def _bind_keys(self):
-        """Bind every action in KEY_BINDINGS to its method; the table is the
-        only source.
-        """
-        actions = self.ACTIONS
+        """Bind every action in KEY_BINDINGS to its method; the table is the only source."""
+        actions = self.actions
         for binding in KEY_BINDINGS:
             method = actions[binding.action]
             for seq in binding.sequences:
                 if seq.startswith("<Command-") and sys.platform != "darwin":
                     continue
-                self.root.bind(seq, lambda e, m=method: self._key_action(m))
+                self.root.bind(seq, lambda _e, m=method: self._key_action(m))
 
     def _setup_bindings(self):
-        """Bind the key table and the window protocol; canvas bindings live in
-        AnnotateTab.
-        """
+        """Bind the key table and the window protocol; canvas bindings live in AnnotateTab."""
         self._bind_keys()
         self.root.protocol("WM_DELETE_WINDOW", self._quit)
         c = self.canvas
         c.focus_set()
-        c.bind("<Enter>", lambda e: c.focus_set())
+        c.bind("<Enter>", lambda _e: c.focus_set())
 
     def _text_widget_focused(self):
-        """True when keyboard focus is in an entry or combobox, so letter keys
-        must type.
-        """
+        """Whether keyboard focus is in an entry or combobox, so letter keys must type."""
         focused = self.root.focus_get()
         if isinstance(focused, (tk.Entry, ctk.CTkEntry)):
             return True
@@ -664,9 +669,7 @@ class YoloLabeler:
         )
 
     def _key_action(self, action):
-        """Run a bound action unless the user is typing into a widget, clearing
-        any banner first.
-        """
+        """Run a bound action unless the user is typing into a widget, clearing any banner first."""
         if self._text_widget_focused():
             return
         self.clear_banner()
@@ -683,22 +686,19 @@ class YoloLabeler:
             self._toggle_stream()
 
     def undo(self):
-        """Undo the last annotation change, persist the restored verdicts,
-        rebuild the queue.
-        """
+        """Undo the last annotation change, persist the restored verdicts, rebuild the queue."""
         self._annotate_tab.undo_last()
         self._review_panel.refresh()
 
     def redo(self):
-        """Redo the last undone change, persist the restored verdicts, rebuild
-        the queue.
-        """
+        """Redo the last undone change, persist the restored verdicts, rebuild the queue."""
         self._annotate_tab.redo_last()
         self._review_panel.refresh()
 
     def _editable(self):
-        """Whether the current image accepts edits; a label file that failed to
-        parse makes it read-only.
+        """Whether the current image accepts edits; a label line that failed to parse stops them.
+
+        A refusal says why on the banner.
         """
         if not self.load_errors:
             return True
@@ -759,9 +759,7 @@ class YoloLabeler:
             )
 
     def _sweep_items(self):
-        """Queue items of the active Type and Class filters, in path order,
-        whatever their status.
-        """
+        """List the active Type and Class filters' items in path order, whatever their status."""
         if self.document is None or not self.matches:
             return []
         return build_queue(
@@ -775,8 +773,7 @@ class YoloLabeler:
         )
 
     def _filtered_sweep_complete(self):
-        """Whether every item of the active Type and Class filters now has a
-        verdict.
+        """Whether every item of the active Type and Class filters now has a verdict.
 
         The Status filter is forced to "all" here: judged against the visible
         queue instead, a Reviewed view is complete by construction and a
@@ -786,16 +783,13 @@ class YoloLabeler:
         return bool(items) and all(item.key in self.verdicts for item in items)
 
     def accept_item(self):
-        """Accept the focused queue item, promoting an fp prediction into an
-        annotation.
-        """
+        """Accept the focused queue item, promoting an fp prediction into an annotation."""
         self._act_on_item(
             lambda item: apply_accept(self.document, item, self._current_user)
         )
 
     def reject_item(self):
-        """Reject the focused queue item, removing its annotation if it has
-        one.
+        """Reject the focused queue item, removing its annotation if it has one.
 
         Rejecting an item with an annotation deletes that annotation, so an
         open flag keyed by it (an FN, or a box flagged before predictions were
@@ -845,8 +839,7 @@ class YoloLabeler:
         self.canvas.focus_set()
 
     def comment_on_item(self):
-        """Open the comment dialog for the selected annotation, else the
-        focused item, and save or resolve its flag.
+        """Ask for a comment on the selected annotation or focused item; save or resolve its flag.
 
         A selected annotation wins over the focus, so a box drawn around a
         questionable miss can be flagged while the prediction next to it stays
@@ -903,8 +896,7 @@ class YoloLabeler:
         self._review_panel.refresh(keep_focus=True)
 
     def _ask_flag_comment(self, heading, existing):
-        """Open the comment dialog; returns ("save", text), ("resolve", None)
-        or ("cancel", None).
+        """Open the comment dialog; returns ("save", text), ("resolve", None) or ("cancel", None).
 
         heading names what is being flagged. existing is its open flag entry,
         or None; with one, the dialog shows who flagged and last edited it and
@@ -970,8 +962,8 @@ class YoloLabeler:
                 font=(self.font_family, 12),
                 command=lambda a=action: choose(a),
             ).pack(padx=16, pady=(0, 8))
-        dialog.bind("<Return>", lambda e: choose("save"))
-        dialog.bind("<Escape>", lambda e: choose("cancel"))
+        dialog.bind("<Return>", lambda _e: choose("save"))
+        dialog.bind("<Escape>", lambda _e: choose("cancel"))
         dialog.protocol("WM_DELETE_WINDOW", lambda: choose("cancel"))
         entry.focus_force()
         dialog.wait_window()
@@ -979,8 +971,7 @@ class YoloLabeler:
         return result["action"], result["comment"]
 
     def accept_drawn_annotation(self, ann):
-        """Record an accepted verdict for the queue item a hand-drawn
-        annotation forms.
+        """Record an accepted verdict for the queue item a hand-drawn annotation forms.
 
         A person drew it, so it is ground truth already and never waits in the
         queue for a review action. Called after the annotation is added. The
@@ -1011,9 +1002,7 @@ class YoloLabeler:
         self._review_panel.refresh(keep_focus=True)
 
     def save_current(self):
-        """Save the current image's document and stats. Returns None or an
-        error message.
-        """
+        """Save the current image's document and stats. Returns None or an error message."""
         if not self.images or self.document is None:
             return None
         if self.load_errors:
@@ -1034,8 +1023,7 @@ class YoloLabeler:
         self.save_current()
 
     def go_to_image(self, index, reset_filters=True):
-        """Save, then load another image (spec 5.2). Returns False when the
-        save failed.
+        """Save, then load another image. Returns False when the save failed.
 
         reset_filters resets the review Type/Status filters to "all" for a
         manual navigation step; the class filter is left untouched since it is
@@ -1091,14 +1079,14 @@ class YoloLabeler:
             self.stream_btn.configure(text="Trace: Off", state="disabled")
             self.snap_btn.configure(state="disabled")
 
-    def _toggle_mode(self, event=None):
+    def _toggle_mode(self, _event=None):
         self._set_mode("polygon" if self.mode == "box" else "box")
         self._annotate_tab.display_image()
         self.update_title()
         self._update_status()
 
     # ── Trace toggle (t key or button) ───────────────────────────────────────
-    def _toggle_stream(self, event=None):
+    def _toggle_stream(self, _event=None):
         self._stream_mode = not self._stream_mode
         if self._stream_mode:
             self.stream_btn.configure(text="Trace: On")
@@ -1108,7 +1096,7 @@ class YoloLabeler:
             self._last_stream_pos = None
 
     # ── Snap toggle ──────────────────────────────────────────────────────────
-    def _toggle_snap(self, event=None):
+    def _toggle_snap(self, _event=None):
         self.snap_enabled = not self.snap_enabled
         if self.snap_enabled:
             self.snap_btn.configure(text="Snap: On")
@@ -1265,8 +1253,11 @@ class YoloLabeler:
                     for line in f:
                         if line.strip():
                             return True
-            except Exception:
-                pass
+            except (
+                OSError,
+                UnicodeDecodeError,
+            ):
+                continue
         return False
 
     def _show_welcome(self):
@@ -1274,9 +1265,7 @@ class YoloLabeler:
         self.show_canvas_message('Click "Open Folder" to load images')
 
     def show_canvas_message(self, text):
-        """Centre one message on an empty canvas, for failures with no image to
-        draw on.
-        """
+        """Center one message on an empty canvas, for failures with no image to draw on."""
         self.root.title("YoloLabeler")
         self.original_image = None
         canvas = self.canvas
@@ -1355,9 +1344,7 @@ class YoloLabeler:
         self.root.destroy()
 
     def _confirm_quit_without_saving(self):
-        """Modal shown when a save failed on quit (spec 7.2). True means quit
-        anyway.
-        """
+        """Ask, in a modal, what to do about a save that failed on quit. True means quit."""
         count = len(self.document.annotations) if self.document else 0
         dialog = FitToContentToplevel(self.root)
         dialog.title("Save failed")
@@ -1413,8 +1400,7 @@ class YoloLabeler:
         return result["quit"]
 
     def confirm_leaving_incomplete(self):
-        """Ask before stepping past an image not marked complete. True means go
-        on.
+        """Ask before stepping past an image not marked complete. True means go on.
 
         Marking complete from the dialog goes through _on_complete_toggled, the
         same path as ticking the checkbox.
@@ -1428,9 +1414,7 @@ class YoloLabeler:
         return choice != "stay"
 
     def _ask_incomplete_step(self):
-        """Open the not-complete dialog; returns "complete", "continue" or
-        "stay".
-        """
+        """Open the not-complete dialog; returns "complete", "continue" or "stay"."""
         dialog = FitToContentToplevel(self.root)
         dialog.title("Image not marked completed")
         self._apply_app_icon(dialog)
@@ -1465,20 +1449,18 @@ class YoloLabeler:
                 font=(self.font_family, 12),
                 command=lambda c=choice: choose(c),
             ).pack(padx=16, pady=(0, 8))
-        dialog.bind("<Return>", lambda e: choose("complete"))
+        dialog.bind("<Return>", lambda _e: choose("complete"))
         # Right opened this prompt, so a second Right steps on without marking.
-        dialog.bind("<Right>", lambda e: choose("continue"))
-        dialog.bind("<Escape>", lambda e: choose("stay"))
+        dialog.bind("<Right>", lambda _e: choose("continue"))
+        dialog.bind("<Escape>", lambda _e: choose("stay"))
         dialog.protocol("WM_DELETE_WINDOW", lambda: choose("stay"))
         dialog.focus_force()
         dialog.wait_window()
         self.canvas.focus_set()
         return result["choice"]
 
-    def _on_escape(self, event=None):
-        """Discard the polygon in progress, traced or clicked; Escape does
-        nothing else.
-        """
+    def _on_escape(self, _event=None):
+        """Discard the polygon in progress, traced or clicked; Escape does nothing else."""
         if self.mode == "polygon" and self.current_polygon:
             self._annotate_tab.end_stream_run()
             self.current_polygon = []
@@ -1492,9 +1474,7 @@ class YoloLabeler:
         return None
 
     def _load_stats(self):
-        """Load annotation_stats.json into _stats_store, quarantining it if
-        corrupt.
-        """
+        """Load annotation_stats.json into _stats_store, quarantining it if corrupt."""
         path = self._stats_path()
         if path is None:
             self._stats_store, moved = AnnotationStats(), None
@@ -1538,9 +1518,7 @@ class YoloLabeler:
                 self._image_start_time = time.time()
 
     def _record_annotation_added(self):
-        """Increment gross-add counter for the current image (box or polygon
-        creation only).
-        """
+        """Increment gross-add counter for the current image (box or polygon creation only)."""
         if self.images:
             img_name = self.images[self.index]
             self._session_add_counts[img_name] = (
@@ -1657,18 +1635,14 @@ class YoloLabeler:
         return self._stats.get("image_status", {}).get(img_name, "unannotated")
 
     def _current_model_name(self):
-        """Return the model name from the predictions manifest, or None if
-        absent.
-        """
+        """Return the model name from the predictions manifest, or None if absent."""
         manifest = read_manifest(
             os.path.join(self.image_folder, "predictions")
         )
         return manifest.get("model") if manifest else None
 
     def _on_complete_toggled(self):
-        """Completed is the dataset gate; it writes the completion record (spec
-        3.4).
-        """
+        """Write the image's completion record when Completed is ticked, or remove it, then save."""
         if not self.images:
             return
         img_name = self.images[self.index]
@@ -1785,8 +1759,10 @@ class YoloLabeler:
         return counts
 
     def _target_annotation(self):
-        """The annotation a class pick acts on: the selected one, else the
-        focused review item's, else None.
+        """Return the annotation a class pick acts on.
+
+        The selected one, else the focused review item's while annotations are
+        shown, else None.
         """
         if self.document is None:
             return None
@@ -1802,16 +1778,19 @@ class YoloLabeler:
         return item.annotation
 
     def _target_class_id(self):
-        """The class the class controls show: the target annotation's, else
-        the class new shapes are drawn in.
+        """Return the class the class controls show.
+
+        The target annotation's, else the class new shapes are drawn in.
         """
         annotation = self._target_annotation()
         return annotation.class_id if annotation else self.active_class
 
     def _refresh_class_dropdown(self, force=False):
-        """Bring the class dropdown and the review class filter up to date with
-        the class names, counts, target and filter, touching a widget only
-        when what it shows has changed, or always when force is set.
+        """Bring the class dropdown and the review class filter up to date.
+
+        They show the class names, counts, target and filter. A widget is
+        touched only when what it shows has changed, or always when force is
+        set.
         """
         counts = self._count_class_annotations()
         labels = {
@@ -1847,8 +1826,7 @@ class YoloLabeler:
         self._refresh_class_dropdown(force=True)
 
     def _set_target_class(self, class_id):
-        """Set the class of the target annotation, if there is one, and make
-        class_id the class new shapes are drawn in.
+        """Relabel the target annotation, if any, and draw new shapes in class_id from now on.
 
         Never touches the review queue or its class filter. A read-only image
         refuses the relabel and leaves both unchanged.
@@ -1864,9 +1842,7 @@ class YoloLabeler:
         self._select_class_by_id(class_id)
 
     def _class_name_dialog(self, text, title):
-        """Build a class-name input dialog with the main window's icon; return
-        the typed name or None.
-        """
+        """Ask for a class name in a dialog with the app icon; return the typed name or None."""
         dialog = FitToContentInputDialog(
             text=text,
             title=title,
@@ -1918,8 +1894,9 @@ class YoloLabeler:
         self._set_target_class(next_id)
 
     def _rename_class_dialog(self):
-        """Open a small dialog to rename the class the class controls show; a
-        name another class holds is refused.
+        """Open a small dialog to rename the class the class controls show.
+
+        A name another class holds is refused, on the banner.
         """
         target = self._target_class_id()
         if target not in self.class_names:
@@ -1991,9 +1968,7 @@ class YoloLabeler:
         self._show_dark_color_picker(target, current, title)
 
     def _show_dark_color_picker(self, class_id, initial_color, title):
-        """Custom dark-themed color picker with SI palette as custom colors,
-        setting the color of class_id.
-        """
+        """Set the color of class_id from a dark dialog with the SI palette and basic colors."""
         picker = FitToContentToplevel(self.root)
         picker.title(title)
         self._apply_app_icon(picker)
@@ -2069,7 +2044,7 @@ class YoloLabeler:
             hex_entry.insert(0, color)
             preview_var.set(color)
 
-        def _on_hex_enter(event=None):
+        def _on_hex_enter(_event=None):
             val = hex_entry.get().strip()
             valid = False
             if len(val) == 7 and val.startswith("#"):
@@ -2182,9 +2157,7 @@ class YoloLabeler:
             self.canvas.update_idletasks()
 
     def _load_classes_json(self):
-        """Load classes.json into the registry; returns the quarantined path if
-        corrupt.
-        """
+        """Load classes.json into the registry; returns the quarantined path if corrupt."""
         if not self.state_dir:
             return None
         data, moved = read_json_or_quarantine(
@@ -2207,8 +2180,7 @@ class YoloLabeler:
 
     # ── Title & counter ──────────────────────────────────────────────────────
     def _apply_title(self, name=None):
-        """Write the image name, zoom, review counts, time on this image and
-        user into the window title.
+        """Title the window with the image name, zoom, review counts, time on the image and user.
 
         These belong in the title bar rather than the toolbar or status bar,
         which have no room for them at the default window width.
@@ -2233,6 +2205,12 @@ class YoloLabeler:
         self.root.title(" - ".join(parts))
 
     def update_title(self):
+        """Bring the title and the widgets that describe the current image up to date.
+
+        They are the counter and its total, which run over the images the
+        filter keeps, the Completed and Blind pass boxes and the class
+        controls.
+        """
         if not self.images:
             return
         self.root.title("YoloLabeler")
@@ -2264,7 +2242,7 @@ class YoloLabeler:
         self._refresh_class_dropdown()
 
     # ── Editable image counter ───────────────────────────────────────────────
-    def _on_counter_enter(self, event=None):
+    def _on_counter_enter(self, _event=None):
         text = self.counter_entry.get().strip()
         if not text:
             return
@@ -2287,7 +2265,7 @@ class YoloLabeler:
         self.go_to_image(idx)
         self.canvas.focus_set()
 
-    def _on_counter_focus_out(self, event=None):
+    def _on_counter_focus_out(self, _event=None):
         if self.images:
             self.counter_entry.delete(0, "end")
             if self._active_filter != "all" and self._filtered_indices:
@@ -2301,9 +2279,7 @@ class YoloLabeler:
 
     # ── Shared helpers ───────────────────────────────────────────────────────
     def _register_class_ids(self, class_ids):
-        """Add placeholder names for class ids seen in files but not in
-        classes.json.
-        """
+        """Add placeholder names for class ids seen in files but not in classes.json."""
         unknown = [cid for cid in class_ids if cid not in self.class_names]
         if not unknown:
             return
@@ -2323,8 +2299,7 @@ SCREEN_MARGIN = (80, 120)
 def window_geometry(
     screen_w, screen_h, want_w, want_h, scaling=1.0, margin=SCREEN_MARGIN
 ):
-    """A geometry string for a window of at most the asked-for size, centred on
-    screen.
+    """Return a geometry string for a window of at most the asked-for size, centered on screen.
 
     A window placed by the window manager can land with its right edge past
     the monitor, hiding the toolbar's navigation, so the size is clamped to
@@ -2369,7 +2344,7 @@ def main():
             print(f"Error: Invalid folder: {folder}")
             sys.exit(1)
 
-    app = YoloLabeler(root, image_folder=folder)  # noqa: F841
+    YoloLabeler(root, image_folder=folder)
     root.mainloop()
 
 

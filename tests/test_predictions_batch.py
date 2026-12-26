@@ -1,6 +1,4 @@
-"""Tests for yololabeler.predictions.batch, the tree-to-tree prediction
-importer.
-"""
+"""Tests for yololabeler.predictions.batch, the tree-to-tree prediction importer."""
 
 import json
 
@@ -39,17 +37,13 @@ def make_json(path, stem, boxes=((10, 20, 30, 60),), scores=(0.875,)):
 
 
 def stem_for(rel_path):
-    """A stem unique to one mission, so a mispairing shows up as a missing
-    file.
-    """
+    """Return a stem unique to one mission, so a mispairing shows up as a missing file."""
     return "img_" + rel_path.replace("/", "_")
 
 
 @pytest.fixture
 def tree(tmp_path):
-    """Source tree and image tree that pair on MISSIONS and differ on one
-    folder each.
-    """
+    """Source tree and image tree that pair on MISSIONS and differ on one folder each."""
     src, img = tmp_path / "preds", tmp_path / "images"
     for rel in MISSIONS:
         make_image(img / rel, stem_for(rel))
@@ -76,7 +70,8 @@ class TestPlanPairs:
             MISSIONS
         )
         for pair in plan.pairs:
-            assert pair.source_files == 1 and pair.images == 1
+            assert pair.source_files == 1
+            assert pair.images == 1
 
     def test_same_leaf_name_under_a_different_parent_is_not_a_match(
         self, tmp_path
@@ -131,7 +126,8 @@ class TestPlanPairs:
         make_image(img / "Farm/North/M1", "a")
         (src / "Farm/North/M1").mkdir(parents=True)
         plan = plan_pairs(src, img, "bur_detect_json")
-        assert plan.pairs == [] and len(plan.unmatched_images) == 1
+        assert plan.pairs == []
+        assert len(plan.unmatched_images) == 1
 
     def test_yololabeler_format_finds_the_folder_holding_detect_and_segment(
         self, tmp_path
@@ -235,7 +231,8 @@ class TestBatchImportWrite:
         total = totals(results)
         assert total.pairs == len(MISSIONS)
         assert total.files_written == len(MISSIONS)
-        assert total.files_skipped == 0 and total.lines_rejected == 0
+        assert total.files_skipped == 0
+        assert total.lines_rejected == 0
         assert "across 4 folders" in total.summary()
 
     def test_rollup_counts_skipped_and_rejected(self, tmp_path):
@@ -252,11 +249,10 @@ class TestBatchImportWrite:
             plan_pairs(src, img, "bur_detect_json"), "m", 0, "z"
         )
         total = totals(results)
-        assert total.files_skipped == 1 and total.lines_rejected == 1
-        assert (
-            "1 files skipped" in total.summary()
-            and "1 lines rejected" in total.summary()
-        )
+        assert total.files_skipped == 1
+        assert total.lines_rejected == 1
+        assert "1 files skipped" in total.summary()
+        assert "1 lines rejected" in total.summary()
 
 
 class TestTotals:
@@ -266,7 +262,8 @@ class TestTotals:
             plan_pairs(src, img, "bur_detect_json"), "m", 0, "z", dry_run=True
         )
         total = totals(results)
-        assert total.pairs == len(MISSIONS) and total.files_written == 0
+        assert total.pairs == len(MISSIONS)
+        assert total.files_written == 0
 
     def test_empty_summary(self):
         assert (
