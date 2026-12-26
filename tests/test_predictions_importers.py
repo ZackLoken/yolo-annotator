@@ -85,7 +85,8 @@ class TestBurDetectJson:
         result = import_predictions(
             src, folder, "bur_detect_json", "m", 0, "z"
         )
-        assert result.files_removed == 1 and not (existing / "a.txt").exists()
+        assert result.files_removed == 1
+        assert not (existing / "a.txt").exists()
         assert "1 existing prediction files removed" in result.summary()
 
     def test_requires_class_id(self, tmp_path, folder):
@@ -115,9 +116,8 @@ class TestBurDetectJson:
         result = import_predictions(
             src, folder, "bur_detect_json", "m", 0, "z"
         )
-        assert result.files_written == 0 and result.files_skipped == [
-            "zzz.json"
-        ]
+        assert result.files_written == 0
+        assert result.files_skipped == ["zzz.json"]
 
     def test_empty_result_does_not_count_as_written(self, tmp_path, folder):
         src = tmp_path / "src"
@@ -146,7 +146,8 @@ class TestUltralyticsTxt:
         result = import_predictions(
             src, folder, "ultralytics_txt", "m", None, "z"
         )
-        assert result.files_written == 1 and result.lines_rejected == 0
+        assert result.files_written == 1
+        assert result.lines_rejected == 0
         assert read(folder / "predictions" / "detect" / "a.txt") == [
             "0 0.900000 0.500000 0.500000 0.200000 0.200000"
         ]
@@ -178,7 +179,8 @@ class TestYololabeler:
             "0 0.9 0.5 0.5 0.2 0.2\nbad\n", encoding="utf-8"
         )
         result = import_predictions(src, folder, "yololabeler", "m", None, "z")
-        assert result.files_written == 1 and result.lines_rejected == 1
+        assert result.files_written == 1
+        assert result.lines_rejected == 1
         assert read(folder / "predictions" / "detect" / "a.txt") == [
             "0 0.900000 0.500000 0.500000 0.200000 0.200000"
         ]

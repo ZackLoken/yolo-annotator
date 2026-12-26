@@ -120,21 +120,27 @@ class TestRoundedRect:
         assert canvas.itemcget(item, "outline") == "white"
         assert "p" in canvas.gettags(item)
         x0, y0, x1, y1 = canvas.bbox(item)
-        assert x0 <= 10 and y0 <= 20 and x1 >= 110 and y1 >= 70
+        assert x0 <= 10
+        assert y0 <= 20
+        assert x1 >= 110
+        assert y1 >= 70
 
     def test_sides_stay_straight_between_the_corners(self, canvas):
         item = rounded_rect(canvas, 0, 0, 100, 50, radius=6)
         coords = canvas.coords(item)
         xs, ys = coords[0::2], coords[1::2]
-        assert (
-            min(xs) == 0 and max(xs) == 100 and min(ys) == 0 and max(ys) == 50
-        )
-        assert xs.count(0) >= 3 and xs.count(100) >= 3
+        assert min(xs) == 0
+        assert max(xs) == 100
+        assert min(ys) == 0
+        assert max(ys) == 50
+        assert xs.count(0) >= 3
+        assert xs.count(100) >= 3
 
     def test_radius_is_clamped_to_half_the_shorter_side(self, canvas):
         item = rounded_rect(canvas, 0, 0, 100, 8, radius=20)
         ys = canvas.coords(item)[1::2]
-        assert min(ys) == 0 and max(ys) == 8
+        assert min(ys) == 0
+        assert max(ys) == 8
 
 
 # ── place_label ───────────────────────────────────────────────────────────

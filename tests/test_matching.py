@@ -181,19 +181,15 @@ class TestComputeMatches:
         result = compute_matches(
             [], [(pts, 0)], [(0, 0, 10, 10, 0, 0.9)], [], iou_threshold=0.5
         )
-        assert (
-            result["tp"] == []
-            and len(result["fp"]) == 1
-            and len(result["fn"]) == 1
-        )
+        assert result["tp"] == []
+        assert len(result["fp"]) == 1
+        assert len(result["fn"]) == 1
         result = compute_matches(
             [(0, 0, 10, 10, 0)], [], [], [(pts, 0, 0.9)], iou_threshold=0.5
         )
-        assert (
-            result["tp"] == []
-            and len(result["fp"]) == 1
-            and len(result["fn"]) == 1
-        )
+        assert result["tp"] == []
+        assert len(result["fp"]) == 1
+        assert len(result["fn"]) == 1
 
     def test_greedy_best_iou_wins(self):
         """When two predictions match the same GT, the higher-IoU pair wins."""
@@ -219,7 +215,8 @@ class TestComputeMatchesLinks:
         links = [(("box", 0), ("box", 0))]
         result = compute_matches(gt, [], pred, [], links=links)
         assert len(result["tp"]) == 1
-        assert result["fp"] == [] and result["fn"] == []
+        assert result["fp"] == []
+        assert result["fn"] == []
         assert result["tp"][0][5] == 1  # the annotation's class
 
     def test_link_pairs_below_the_iou_threshold(self):
@@ -265,7 +262,8 @@ class TestComputeMatchesLinks:
         result = compute_matches(
             gt, [], pred, [], conf_threshold=0.25, links=links
         )
-        assert result["tp"] == [] and result["fp"] == []
+        assert result["tp"] == []
+        assert result["fp"] == []
         assert len(result["fn"]) == 1
 
     def test_link_between_shapes_that_do_not_overlap_is_ignored(self):
@@ -274,7 +272,8 @@ class TestComputeMatchesLinks:
         links = [(("box", 0), ("box", 0))]
         result = compute_matches(gt, [], pred, [], links=links)
         assert result["tp"] == []
-        assert len(result["fp"]) == 1 and len(result["fn"]) == 1
+        assert len(result["fp"]) == 1
+        assert len(result["fn"]) == 1
 
     def test_link_between_a_box_and_a_polygon_is_ignored(self):
         pts = [(0, 0), (10, 0), (10, 10), (0, 10)]

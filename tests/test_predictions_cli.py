@@ -192,9 +192,8 @@ class TestDryRun:
             )
             == 0
         )
-        assert (
-            files_under(src) == before_src and files_under(img) == before_img
-        )
+        assert files_under(src) == before_src
+        assert files_under(img) == before_img
         assert "Dry run: nothing written" in capsys.readouterr().out
 
     def test_prints_pairs_and_both_unmatched_lists(self, tree, capsys):
@@ -213,12 +212,11 @@ class TestDryRun:
         )
         out = capsys.readouterr().out
         assert "Matched folder pairs (1):" in out
-        assert (
-            "Farm/North/M1" in out
-            and "Farm/North/M0" in out
-            and "Farm/South/M9" in out
-        )
-        assert "1 source files" in out and "1 images" in out
+        assert "Farm/North/M1" in out
+        assert "Farm/North/M0" in out
+        assert "Farm/South/M9" in out
+        assert "1 source files" in out
+        assert "1 images" in out
 
     def test_prints_stem_collisions(self, tmp_path, capsys):
         src, img = tmp_path / "preds", tmp_path / "images"

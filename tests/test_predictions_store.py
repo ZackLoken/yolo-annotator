@@ -77,7 +77,8 @@ class TestLoadPredictions:
         )
         preds, rejected = load_predictions(d, s, "x", 100, 100)
         assert rejected == [f"{d / 'x.txt'}: line 1"]
-        assert preds[0].line_index == 1 and preds[0].id.endswith(":1")
+        assert preds[0].line_index == 1
+        assert preds[0].id.endswith(":1")
 
 
 # ── manifest ────────────────────────────────────────────────────────────────

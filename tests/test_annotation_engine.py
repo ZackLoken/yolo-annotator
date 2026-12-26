@@ -51,7 +51,9 @@ class TestCreation:
     def test_add_box_records_author(self, engine):
         a = engine.add_box(5, 5, 20, 20)
         assert a in engine.state.document.annotations
-        assert a.kind == "box" and a.author == "zack" and a.source == "drawn"
+        assert a.kind == "box"
+        assert a.author == "zack"
+        assert a.source == "drawn"
         assert a.class_id == engine.state.active_class
 
     def test_close_polygon_clamps_and_clears(self, engine):
@@ -69,10 +71,8 @@ class TestCreation:
         engine.state.current_polygon = [(0, 0), (10, 10), (20, 20), (30, 30)]
         assert engine.close_current_polygon() is None
         assert engine.state.document.annotations == []
-        assert (
-            engine.state.current_polygon == []
-            and engine.state._undo_stack == []
-        )
+        assert engine.state.current_polygon == []
+        assert engine.state._undo_stack == []
 
 
 # ── Undo / redo ─────────────────────────────────────────────────────────────
@@ -86,11 +86,11 @@ class TestUndoRedo:
         a = engine.add_box(5, 5, 20, 20)
         s.verdicts["h:2"] = {"action": "accepted"}
         assert engine.undo_snapshot()
-        assert s.document.annotations == [] and s.verdicts == {
-            "h:1": {"action": "rejected"}
-        }
+        assert s.document.annotations == []
+        assert s.verdicts == {"h:1": {"action": "rejected"}}
         assert engine.redo_snapshot()
-        assert s.document.annotations == [a] and "h:2" in s.verdicts
+        assert s.document.annotations == [a]
+        assert "h:2" in s.verdicts
 
     def test_undo_keeps_verdict_dict_identity(self, engine):
         s = engine.state
@@ -98,10 +98,12 @@ class TestUndoRedo:
         engine.push_undo()
         s.verdicts["k"] = {}
         engine.undo_snapshot()
-        assert s.verdicts is live and live == {}
+        assert s.verdicts is live
+        assert live == {}
 
     def test_empty_stacks(self, engine):
-        assert not engine.undo_snapshot() and not engine.redo_snapshot()
+        assert not engine.undo_snapshot()
+        assert not engine.redo_snapshot()
 
     def test_undo_depth(self, engine):
         for _ in range(35):
@@ -128,7 +130,8 @@ class TestEdit:
         engine.set_class(a.id, 3)
         changed = engine.state.document.get(a.id)
         assert changed.class_id == 3
-        assert changed.points == a.points and changed.id == a.id
+        assert changed.points == a.points
+        assert changed.id == a.id
         assert changed.prediction_id == a.prediction_id
 
     def test_link_prediction_links_an_unlinked_annotation_only(self, engine):
@@ -147,11 +150,9 @@ class TestSave:
         engine.add_box(0, 0, 50, 50)
         assert engine.save() is None
         detect, segment, sidecar = engine.label_paths()
-        assert (
-            os.path.exists(detect)
-            and os.path.exists(sidecar)
-            and not os.path.exists(segment)
-        )
+        assert os.path.exists(detect)
+        assert os.path.exists(sidecar)
+        assert not os.path.exists(segment)
 
     def test_save_reports_failure(self, engine):
         engine.add_box(0, 0, 50, 50)
@@ -159,7 +160,8 @@ class TestSave:
         blocker = os.path.join(engine.state.detect_dir, "a.txt")
         os.makedirs(blocker)  # a directory where the file must go
         error = engine.save()
-        assert error and "a.txt" in error
+        assert error
+        assert "a.txt" in error
 
     def test_save_without_document(self, engine):
         engine.state.document = None

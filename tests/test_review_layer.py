@@ -100,7 +100,8 @@ class TestDrawPredictionLayer:
             canvas, ident, s, {0: "burr"}, "Arial", 9, True, True
         )
         kinds = [canvas.type(i) for i in canvas.find_all()]
-        assert kinds.count("rectangle") == 1 and kinds.count("polygon") == 1
+        assert kinds.count("rectangle") == 1
+        assert kinds.count("polygon") == 1
 
     def test_show_pred_off_draws_nothing(self, canvas):
         s = make_state()
@@ -158,7 +159,8 @@ class TestDrawPredictionLayer:
             canvas, ident, s, {0: "burr"}, "Arial", 9, True, True
         )
         kinds = [canvas.type(i) for i in canvas.find_withtag("pred")]
-        assert kinds.count("rectangle") == 1 and kinds.count("polygon") == 1
+        assert kinds.count("rectangle") == 1
+        assert kinds.count("polygon") == 1
 
     def test_rejected_prediction_is_dashed_like_any_other_and_has_no_fill(
         self, canvas
@@ -195,7 +197,8 @@ class TestDrawPredictionLayer:
             class_filter=0,
         )
         drawn = canvas.find_withtag("pred")
-        assert len(drawn) == 1 and canvas.coords(drawn[0]) == [
+        assert len(drawn) == 1
+        assert canvas.coords(drawn[0]) == [
             10.0,
             10.0,
             50.0,
@@ -241,15 +244,11 @@ class TestDrawPredictionLayer:
             red,
         )
         halo = canvas.find_withtag("focus_halo")
-        assert (
-            len(halo) == 1
-            and canvas.itemcget(halo[0], "outline") == SELECTION_COLOR
-        )
+        assert len(halo) == 1
+        assert canvas.itemcget(halo[0], "outline") == SELECTION_COLOR
         focus = canvas.find_withtag("pred_focus")
-        assert (
-            len(focus) == 1
-            and canvas.itemcget(focus[0], "outline") == "#FF0000"
-        )
+        assert len(focus) == 1
+        assert canvas.itemcget(focus[0], "outline") == "#FF0000"
         assert label_texts(canvas) == {"0: burr (0.90)"}
         assert "FP  not reviewed" in texts(canvas)
 
@@ -305,7 +304,8 @@ class TestDrawPredictionLayer:
             red,
         )
         gt = canvas.find_withtag("gt_focus")
-        assert len(gt) == 1 and canvas.itemcget(gt[0], "outline") == "#FF0000"
+        assert len(gt) == 1
+        assert canvas.itemcget(gt[0], "outline") == "#FF0000"
         pred = canvas.find_withtag("pred_focus")
         halo = canvas.find_withtag("focus_halo")
         assert len(halo) == 2
@@ -335,10 +335,8 @@ class TestDrawPredictionLayer:
             line_w=5,
         )
         focus = canvas.find_withtag("pred_focus")
-        assert (
-            len(focus) == 1
-            and float(canvas.itemcget(focus[0], "width")) == 5.0
-        )
+        assert len(focus) == 1
+        assert float(canvas.itemcget(focus[0], "width")) == 5.0
 
     def test_focused_gt_is_left_to_the_selection_drawing_when_selected(
         self, canvas
@@ -378,7 +376,7 @@ def badge_fill(canvas):
 
 class TestStatusColours:
     @pytest.mark.parametrize(
-        "verdicts, status",
+        ("verdicts", "status"),
         [
             ({}, "not_reviewed"),
             ({"h:0": {"action": "accepted"}}, "accepted"),

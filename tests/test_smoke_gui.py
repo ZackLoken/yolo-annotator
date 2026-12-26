@@ -276,7 +276,9 @@ class TestResizeKeepsZoom:
         tab._fit_pending = True
         tab.scale, tab.offset_x, tab.offset_y = 4.0, -999.0, -999.0
         tab._on_canvas_configure(resize_event(800, 500))
-        assert tab.scale < 4.0 and tab.offset_x >= 0 and tab.offset_y >= 0
+        assert tab.scale < 4.0
+        assert tab.offset_x >= 0
+        assert tab.offset_y >= 0
         assert tab._fit_pending is False
         scale = tab.scale
         tab._on_canvas_configure(resize_event(900, 500))
@@ -330,7 +332,8 @@ class TestBoxEditing:
         moved, fixed = app.document.get(ann.id).points
         assert fixed == (x2, y2)
         assert moved == pytest.approx(image_point(tab, x1 + 40, y1 + 30))
-        assert app._box_edit_mode is None and app._box_edit_dirty is False
+        assert app._box_edit_mode is None
+        assert app._box_edit_dirty is False
 
     def test_a_refining_drag_keeps_a_hand_drawn_match_paired(self, app):
         tab, ann = box_setup(app)
@@ -341,7 +344,8 @@ class TestBoxEditing:
         tab.on_move_press(click_at(tab, x2 - 30, y2 - 20))
         tab.on_button_release(click_at(tab, x2 - 30, y2 - 20))
         item = unfiltered_item_for(app, ann.id)
-        assert item.kind == "tp" and item.key == key
+        assert item.kind == "tp"
+        assert item.key == key
         assert item.iou < 0.5
         assert app.document.get(ann.id).prediction_id == key
         app.undo()
@@ -405,8 +409,10 @@ class TestBoxEditing:
         (x1, y1), (x2, y2) = app.document.get(ann.id).points
         # A small drag moves both corners by the same few pixels; it used to
         # pin x1 at 0.
-        assert 0 < x1 + 20 < 10 and x2 - 700 == pytest.approx(x1 + 20)
-        assert 0 < y1 + 10 < 10 and y2 - 500 == pytest.approx(y1 + 10)
+        assert 0 < x1 + 20 < 10
+        assert x2 - 700 == pytest.approx(x1 + 20)
+        assert 0 < y1 + 10 < 10
+        assert y2 - 500 == pytest.approx(y1 + 10)
 
     def test_a_degenerate_resize_rolls_back_and_cannot_be_redone(self, app):
         tab, ann = box_setup(app)
@@ -417,7 +423,8 @@ class TestBoxEditing:
         tab.on_button_press(click_at(tab, x1, y1))
         tab.on_move_press(click_at(tab, x2 - 1, y2 - 1))
         (dx1, dy1), (dx2, dy2) = app.document.get(ann.id).points
-        assert dx2 - dx1 < 3 and dy2 - dy1 < 3
+        assert dx2 - dx1 < 3
+        assert dy2 - dy1 < 3
         tab.on_button_release(click_at(tab, x2 - 1, y2 - 1))
         assert app.document.get(ann.id).points == before
         assert len(app._undo_stack) == undo_before
@@ -460,7 +467,8 @@ class TestBoxEditing:
 
     def test_clicking_an_outline_with_nothing_selected_selects_it(self, app):
         tab, ann = box_setup(app)
-        assert app._selected_annotation_id is None and app.mode == "box"
+        assert app._selected_annotation_id is None
+        assert app.mode == "box"
         count = len(app.document.annotations)
         tab.on_button_press(click_at(tab, *top_edge_mid(ann)))
         tab.on_button_release(click_at(tab, *top_edge_mid(ann)))
@@ -481,9 +489,8 @@ class TestBoxEditing:
         count = len(app.document.annotations)
         cx, cy = box_center(ann)
         tab.on_button_press(click_at(tab, cx - 20, cy - 20))
-        assert (
-            app._box_edit_mode is None and app._selected_annotation_id is None
-        )
+        assert app._box_edit_mode is None
+        assert app._selected_annotation_id is None
         tab.on_move_press(click_at(tab, cx + 20, cy + 20))
         tab.on_button_release(click_at(tab, cx + 20, cy + 20))
         assert len(app.document.annotations) == count + 1
@@ -776,7 +783,8 @@ class TestPolygonInteraction:
         tab.on_button_press(click_at(tab, 400, 400))
         tab._on_double_click(click_at(tab, 400, 400))
         closed = app.document.annotations[-1]
-        assert closed.id != ann.id and app.current_polygon == []
+        assert closed.id != ann.id
+        assert app.current_polygon == []
         tab.on_button_press(click_at(tab, 50, 50))
         assert app.current_polygon == [(50, 50)]
         tab.undo_last()
@@ -832,7 +840,8 @@ class TestPolygonInteraction:
             tab.on_button_press(click_at(tab, ix, iy))
         tab._on_double_click(click_at(tab, 400, 400))
         assert len(app.document.annotations) == 2
-        assert app.current_polygon == [] and "no area" in app.banner_text
+        assert app.current_polygon == []
+        assert "no area" in app.banner_text
 
     def test_dragging_an_outline_moves_the_polygon_whole(self, app):
         tab, ann = polygon_setup(app)
@@ -961,7 +970,8 @@ class TestPolygonInteraction:
             for i in canvas.find_withtag("legend")
             if canvas.type(i) not in ("text", "line", "oval")
         ]
-        assert legend_shapes and set(legend_shapes) == {"polygon"}
+        assert legend_shapes
+        assert set(legend_shapes) == {"polygon"}
         assert not any(
             canvas.type(i) == "rectangle"
             and canvas.itemcget(i, "fill") == "#1A1A1A"
@@ -980,7 +990,8 @@ class TestPolygonInteraction:
         tab.on_button_press(click_at(tab, 300, 300))
         tab._on_motion(motion_at(tab, 320, 300))
         tab.on_button_press(click_at(tab, 340, 300))
-        assert not app._stream_active and app.current_polygon
+        assert not app._stream_active
+        assert app.current_polygon
         app._on_escape()
         assert app.current_polygon == []
 
@@ -1141,9 +1152,11 @@ class TestPolygonInteraction:
         assert tab._snap_indicator_item is not None
         x0, y0, x1, y1 = tab.canvas.coords(tab._snap_indicator_item)
         px, py = tab.image_to_canvas(112, 100)
-        assert x0 < px < x1 and y0 < py < y1
+        assert x0 < px < x1
+        assert y0 < py < y1
         vx, vy = tab.image_to_canvas(100, 100)
-        assert x0 < vx < x1 and y0 < vy < y1
+        assert x0 < vx < x1
+        assert y0 < vy < y1
 
 
 class TestLegend:
@@ -1160,7 +1173,8 @@ class TestLegend:
         tab.on_button_press(chip)
         tab.on_button_release(chip)
         assert not tab._legend_open
-        assert len(app.document.annotations) == count and app.rect is None
+        assert len(app.document.annotations) == count
+        assert app.rect is None
 
     def legend_texts(self, tab):
         """Every text string the open legend panel draws."""
@@ -1191,7 +1205,8 @@ class TestLegend:
         tab.render()
         texts = self.legend_texts(tab)
         assert "Review status: annotation | prediction" in texts
-        assert "Class label" in texts and "Marks" in texts
+        assert "Class label" in texts
+        assert "Marks" in texts
 
     def test_a_class_row_is_keyed_by_its_id_in_the_class_colour(self, app):
         tab = app._annotate_tab
@@ -1213,7 +1228,8 @@ class TestLegend:
         filter_class(app, 1)
         tab.render()
         texts = self.legend_texts(tab)
-        assert "class_1" in texts and "class_0" not in texts
+        assert "class_1" in texts
+        assert "class_0" not in texts
         app._review_panel.on_class_changed("All")
         app._visible_var.set(False)
         app._on_visible_toggled()
@@ -1229,7 +1245,8 @@ class TestLegend:
         app.class_names[7] = "empty_class"
         filter_class(app, 7)
         tab.render()
-        assert app.queue == [] and "In focus" in self.legend_texts(tab)
+        assert app.queue == []
+        assert "In focus" in self.legend_texts(tab)
 
     def test_an_image_with_no_predictions_drops_the_status_section_and_focus(
         self, app
@@ -1244,7 +1261,8 @@ class TestLegend:
         texts = self.legend_texts(tab)
         assert app.shape_statuses is None
         assert "Review status: annotation | prediction" not in texts
-        assert "In focus" not in texts and "Marks" in texts
+        assert "In focus" not in texts
+        assert "Marks" in texts
 
     def test_the_snap_row_is_keyed_only_where_the_ring_can_appear(self, app):
         tab = app._annotate_tab
@@ -1271,7 +1289,8 @@ class TestBarLayout:
         title = app.root.title()
         assert app.images[app.index] in title
         assert f"{int(app._annotate_tab.scale * 100)}%" in title
-        assert app._image_elapsed in title and app._current_user in title
+        assert app._image_elapsed in title
+        assert app._current_user in title
 
     def test_the_review_nav_group_sits_in_the_status_bar(self, app):
         panel = app._review_panel
@@ -1319,7 +1338,8 @@ class TestBarLayout:
     def test_loading_an_image_resets_the_elapsed_time_in_the_title(self, app):
         app._image_elapsed = "4:37"
         app.go_to_image(1)
-        assert "4:37" not in app.root.title() and "0:00" in app.root.title()
+        assert "4:37" not in app.root.title()
+        assert "0:00" in app.root.title()
 
     def test_opening_a_smaller_folder_from_a_high_index_does_not_crash(
         self, app, folder
@@ -1331,7 +1351,8 @@ class TestBarLayout:
         assert app.index == 1
         app._init_folder(str(one))
         app._annotate_tab.load_image()
-        assert app.index == 0 and "only.jpg" in app.root.title()
+        assert app.index == 0
+        assert "only.jpg" in app.root.title()
 
 
 class TestReviewedToggle:
@@ -1379,7 +1400,9 @@ class TestRenderFocus:
         gt = canvas.find_withtag("gt_focus")
         pred = canvas.find_withtag("pred_focus")
         halo = canvas.find_withtag("focus_halo")
-        assert len(gt) == 1 and len(pred) == 1 and len(halo) == 2
+        assert len(gt) == 1
+        assert len(pred) == 1
+        assert len(halo) == 2
         assert (
             canvas.itemcget(gt[0], "outline") == STATUS_COLORS["not_reviewed"]
         )
@@ -1431,9 +1454,8 @@ class TestRenderFocus:
         assert canvas.find_withtag("gt_focus") == ()
         halo = canvas.find_withtag("focus_halo")
         pred = canvas.find_withtag("pred_focus")
-        assert len(halo) == 1 and canvas.coords(halo[0]) == canvas.coords(
-            pred[0]
-        )
+        assert len(halo) == 1
+        assert canvas.coords(halo[0]) == canvas.coords(pred[0])
         assert SELECTION_COLOR in [c for c, _ in shapes_at(tab, ann.points)]
 
 
@@ -1461,7 +1483,8 @@ class TestReviewPanel:
         app.ask_incomplete_step = lambda: "continue"
         app._annotate_tab.next_image()
         assert app.images[app.index] == "b.jpg"
-        assert app.queue == [] and app.predictions == []
+        assert app.queue == []
+        assert app.predictions == []
 
     def test_load_image_zooms_to_first_unreviewed(self, app):
         # No explicit focus_item/step call: load_image() alone must trigger the
@@ -1669,7 +1692,8 @@ class TestActions:
         app.accept_item()
         assert len(app.document.annotations) == 2
         added = app.document.annotations[-1]
-        assert added.source == "accepted" and added.class_id == 1
+        assert added.source == "accepted"
+        assert added.class_id == 1
         assert app.verdicts[added.prediction_id]["action"] == "accepted"
         assert [q.kind for q in app.queue] == ["tp", "tp"]
 
@@ -1679,13 +1703,12 @@ class TestActions:
         assert app.queue[app.queue_index].kind == "tp"
         key = app.queue[app.queue_index].key
         app.reject_item()
-        assert (
-            app.document.annotations == []
-            and app.verdicts[key]["action"] == "rejected"
-        )
+        assert app.document.annotations == []
+        assert app.verdicts[key]["action"] == "rejected"
         assert disk_verdicts(folder)[key]["action"] == "rejected"
         app.undo()
-        assert len(app.document.annotations) == 1 and key not in app.verdicts
+        assert len(app.document.annotations) == 1
+        assert key not in app.verdicts
         assert key not in disk_verdicts(folder)
 
     def test_edit_pair_selects_annotation(self, app):
@@ -1740,7 +1763,8 @@ class TestActions:
         # The drag pulls the IoU under the threshold, but the GT still overlaps
         # its prediction, so the pair and its verdict stay.
         item = panel.current_item()
-        assert item.kind == "tp" and item.key == key
+        assert item.kind == "tp"
+        assert item.key == key
         assert item.iou < 0.5
         assert panel.counts_text == "TP 1  FP 1  FN 0  (1 not reviewed)"
         assert app.verdicts[key] == before
@@ -1806,7 +1830,8 @@ class TestActions:
             app._review_panel.focus_item(0)
             assert app.queue[0].kind == "fp"
             app.accept_item()
-            assert app.verdicts == {} and disk_verdicts(folder) == {}
+            assert app.verdicts == {}
+            assert disk_verdicts(folder) == {}
             assert len(app.document.annotations) == 1
             assert app._redo_stack == []
             assert "Could not save" in app.banner_text
@@ -1843,7 +1868,8 @@ class TestActions:
         assert created.source == "accepted"
         assert app._selected_annotation_id is None
         after = panel.current_item()
-        assert after.key != key and after.key not in app.verdicts
+        assert after.key != key
+        assert after.key not in app.verdicts
 
     def test_edit_on_an_fp_accepts_it_and_selects_the_new_annotation(
         self, app
@@ -1854,9 +1880,8 @@ class TestActions:
         assert item.kind == "fp"
         app.edit_pair()
         created = app.document.annotations[-1]
-        assert (
-            created.source == "accepted" and created.prediction_id == item.key
-        )
+        assert created.source == "accepted"
+        assert created.prediction_id == item.key
         assert app.verdicts[item.key]["action"] == "accepted"
         assert app._selected_annotation_id == created.id
         assert panel.current_item().key == item.key
@@ -1867,7 +1892,8 @@ class TestActions:
         app._visible_var.set(False)
         app._on_visible_toggled()
         app.edit_pair()
-        assert app._annotation_visible and app._visible_var.get()
+        assert app._annotation_visible
+        assert app._visible_var.get()
         assert (
             app._selected_annotation_id == panel.current_item().annotation.id
         )
@@ -2028,7 +2054,8 @@ class TestVerdictCarriesForward:
         tab.fit_to_window()
         drag_box_to(tab, ann, 576, 432)
         moved = unfiltered_item_for(app, ann.id)
-        assert moved.kind == "fn" and moved.key == ann.id
+        assert moved.kind == "fn"
+        assert moved.key == ann.id
         assert app.verdicts[ann.id]["action"] == "accepted"
         assert app.verdicts[ann.id]["kind"] == "fn"
         assert app.verdicts[ann.id]["by"] == before_pred["by"]
@@ -2073,7 +2100,8 @@ class TestVerdictCarriesForward:
         tab.on_right_click(click_at(tab, 232, 144))
         assert len(app.document.get(ann.id).points) == 3
         item = unfiltered_item_for(app, ann.id)
-        assert item.kind == "tp" and item.key == pred_key
+        assert item.kind == "tp"
+        assert item.key == pred_key
         assert item.iou < 0.5
         assert app.verdicts[pred_key]["action"] == "accepted"
         assert ann.id not in app.verdicts
@@ -2145,7 +2173,8 @@ class TestSweepCompleteOverview:
         panel.on_status_changed("Reviewed")
         # Every item in this view has a verdict by construction, but the tp
         # does not.
-        assert app.queue and all(q.key in app.verdicts for q in app.queue)
+        assert app.queue
+        assert all(q.key in app.verdicts for q in app.queue)
         assert tp_key not in app.verdicts
         panel.focus_item(0)
         app.accept_item()
@@ -2237,10 +2266,8 @@ class TestNavigation:
         try:
             assert not app.go_to_image(1)
             assert app.index == 0
-            assert (
-                "Could not save" in app.banner_text
-                and "Ctrl+S" in app.banner_text
-            )
+            assert "Could not save" in app.banner_text
+            assert "Ctrl+S" in app.banner_text
         finally:
             # Restore a normal path so the fixture's teardown quit can save
             # cleanly instead of blocking on the quit-without-saving modal.
@@ -2325,10 +2352,8 @@ class TestOpenFolder:
         try:
             app._open_folder()
             assert app.image_folder == str(folder)
-            assert (
-                "Could not save" in app.banner_text
-                and "Ctrl+S" in app.banner_text
-            )
+            assert "Could not save" in app.banner_text
+            assert "Ctrl+S" in app.banner_text
         finally:
             os.rmdir(broken)
 
@@ -2341,7 +2366,8 @@ class TestOpenFolder:
             guimod.filedialog, "askdirectory", lambda **kw: str(empty)
         )
         app._open_folder()
-        assert app.images == [] and app.original_image is None
+        assert app.images == []
+        assert app.original_image is None
         assert any(
             "No images found" in app.canvas.itemcget(i, "text")
             for i in app.canvas.find_all()
@@ -2358,9 +2384,9 @@ class TestOpenFolder:
             guimod.filedialog, "askdirectory", lambda **kw: str(empty)
         )
         app._open_folder()
-        assert (
-            app.document is None and app.queue == [] and app.predictions == []
-        )
+        assert app.document is None
+        assert app.queue == []
+        assert app.predictions == []
         # Each of these used to index images[0] of an empty list.
         app._review_panel.on_type_changed("FP")
         app._review_panel.on_status_changed("Reviewed")
@@ -2377,7 +2403,8 @@ class TestOpenFolder:
         side.write_text("{not json", encoding="utf-8")
         app._annotate_tab.load_image()
         assert "sidecar could not be read" in app.banner_text
-        assert app.load_errors == [] and len(app.document.annotations) == 1
+        assert app.load_errors == []
+        assert len(app.document.annotations) == 1
         assert app._editable()
 
 
@@ -2531,8 +2558,10 @@ class TestCompletion:
         app._complete_var.set(True)
         app._on_complete_toggled()
         rec = app._stats_store.completion("a.jpg")
-        assert rec["by"] == app._current_user and rec["blind"] is False
-        assert rec["annotation_count"] == 1 and rec["model"] is None
+        assert rec["by"] == app._current_user
+        assert rec["blind"] is False
+        assert rec["annotation_count"] == 1
+        assert rec["model"] is None
         assert app._stats_store.image_status("a.jpg") == "complete"
         app._complete_var.set(False)
         app._on_complete_toggled()
@@ -2549,13 +2578,14 @@ class TestCompletion:
     def test_blind_hides_predictions_until_complete(self, app):
         app._blind_var.set(True)
         app._on_blind_toggled()
-        assert (
-            app.predictions == [] and app.predictions_blind and app.queue == []
-        )
+        assert app.predictions == []
+        assert app.predictions_blind
+        assert app.queue == []
         app._complete_var.set(True)
         app._on_complete_toggled()
         assert app._stats_store.completion("a.jpg")["blind"] is True
-        assert len(app.predictions) == 2 and not app.predictions_blind
+        assert len(app.predictions) == 2
+        assert not app.predictions_blind
 
     def test_blind_greys_out_inert_controls(self, app):
         panel = app._review_panel
@@ -2599,7 +2629,8 @@ class TestCompletion:
         assert app.go_to_image(0)
         app._blind_var.set(True)
         app._on_blind_toggled()
-        assert app.predictions_blind and app.queue == []
+        assert app.predictions_blind
+        assert app.queue == []
         assert disk_img_status(folder) == "completed"
 
     def test_model_name_from_manifest(self, app, folder):
@@ -2619,7 +2650,8 @@ class TestLoadFailures:
         p = folder / "labels" / "detect" / "a.txt"
         p.write_text("0 0.5 0.5 0.2 0.2\nnope\n", encoding="utf-8")
         app._annotate_tab.load_image()
-        assert app.load_errors and "line 2" in app.banner_text
+        assert app.load_errors
+        assert "line 2" in app.banner_text
         assert "will not be saved" in app.banner_text
         app._engine.add_box(1, 1, 20, 20)
         assert app.save_current() is None
@@ -2647,7 +2679,8 @@ class TestLoadFailures:
         app._review_panel.focus_item(0)
         assert app.queue[0].kind == "fp"
         app.accept_item()
-        assert app.verdicts == {} and len(app.document.annotations) == 1
+        assert app.verdicts == {}
+        assert len(app.document.annotations) == 1
         assert app.banner_text.startswith("Read-only")
 
     def test_a_corrupt_manifest_is_quarantined_and_reported(self, app, folder):
@@ -2682,11 +2715,10 @@ class TestLoadFailures:
             "0 0.9 0.5 0.5 0.2 0.2\nbroken\n", encoding="utf-8"
         )
         app._annotate_tab.load_image()
-        assert len(app.load_errors) == 1 and "labels" in app.load_errors[0]
-        assert (
-            len(app.predictions_rejected) == 1
-            and "predictions" in app.predictions_rejected[0]
-        )
+        assert len(app.load_errors) == 1
+        assert "labels" in app.load_errors[0]
+        assert len(app.predictions_rejected) == 1
+        assert "predictions" in app.predictions_rejected[0]
         assert app.load_errors[0] in app.banner_text
         assert app.predictions_rejected[0] in app.banner_text
         assert app.save_current() is None
@@ -2719,7 +2751,8 @@ class TestAcceptance:
         tab.on_button_press(click_at(tab, 100, 100))
         tab.on_button_release(click_at(tab, 160, 160))
         app._review_panel.step(1)
-        assert app.go_to_image(1) and app.go_to_image(0)
+        assert app.go_to_image(1)
+        assert app.go_to_image(0)
         assert len(app.document.annotations) == 2
 
     def test_resize_refits(self, app):
@@ -2741,7 +2774,8 @@ class TestAcceptance:
         root.update()
         app._init_folder(str(folder))
         app._annotate_tab.load_image()
-        assert app._filtered_indices == [0, 1] and app.queue == []
+        assert app._filtered_indices == [0, 1]
+        assert app.queue == []
         app._quit()
 
     def test_help_matches_binding_table(self, app):
@@ -2922,7 +2956,8 @@ class TestCommentFlag:
             )
         )
         (entry,) = data["image"]["a.jpg"]["flags"][key]
-        assert entry["comment"] == "leaf or bur?" and not entry["resolved"]
+        assert entry["comment"] == "leaf or bur?"
+        assert not entry["resolved"]
         assert key not in app.verdicts
 
     def test_flag_marker_and_badge_are_drawn(self, app):
@@ -2954,7 +2989,8 @@ class TestCommentFlag:
             tab.canvas.itemcget(i, "text")
             for i in tab.canvas.find_withtag("pred_label")
         ]
-        assert fp_labels and all(t == "1: class_1 (0.80) ?" for t in fp_labels)
+        assert fp_labels
+        assert all(t == "1: class_1 (0.80) ?" for t in fp_labels)
 
     def test_a_flagged_annotation_label_ends_with_the_mark(self, app):
         panel, tab = app._review_panel, app._annotate_tab
@@ -3033,10 +3069,8 @@ class TestCommentFlag:
         panel = app._review_panel
         panel.focus_item(0)
         item = panel.current_item()
-        assert (
-            item.kind == "fp"
-            and item.prediction.confidence == pytest.approx(0.8)
-        )
+        assert item.kind == "fp"
+        assert item.prediction.confidence == pytest.approx(0.8)
         app.ask_flag_comment = lambda heading, existing: ("save", "")
         app.comment_on_item()
         panel.set_threshold(0.85)
@@ -3086,7 +3120,8 @@ class TestFlagResolvedByRemoval:
         self.flag_focused(app, drawn.id)
         app.reject_item()
         (entry,) = app._review.flags("a.jpg")[drawn.id]
-        assert entry["resolved"] and entry["resolved_note"] == "rejected"
+        assert entry["resolved"]
+        assert entry["resolved_note"] == "rejected"
         assert not app._review.has_open_flags("a.jpg")
         assert app.flag_markers == {}
 
@@ -3105,7 +3140,8 @@ class TestFlagResolvedByRemoval:
         tab = app._annotate_tab
         tab.on_right_click(click_at(tab, *top_edge_mid(drawn)))
         (entry,) = app._review.flags("a.jpg")[drawn.id]
-        assert entry["resolved"] and entry["resolved_note"] == "deleted"
+        assert entry["resolved"]
+        assert entry["resolved_note"] == "deleted"
 
     def test_resolving_the_last_flag_drops_the_image_from_the_flagged_list(
         self, app
@@ -3145,14 +3181,16 @@ class TestFlagWithoutQueue:
         app._blind_var.set(False)
         app._on_blind_toggled()
         tp = next(q for q in app.queue if q.kind == "tp")
-        assert tp.annotation.id == ann.id and ann.id in app.flag_markers
+        assert tp.annotation.id == ann.id
+        assert ann.id in app.flag_markers
         app._review_panel.focus_item(app.queue.index(tp))
         seen = []
         app.ask_flag_comment = lambda heading, existing: (
             seen.append(existing) or ("resolve", None)
         )
         app.comment_on_item()
-        assert seen[0] is not None and app.flag_markers == {}
+        assert seen[0] is not None
+        assert app.flag_markers == {}
 
     def test_nothing_selected_and_no_queue_shows_a_banner(self, app):
         app.ask_incomplete_step = lambda: "continue"

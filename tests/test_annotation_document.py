@@ -29,7 +29,9 @@ def paths(tmp_path):
 class TestNewAnnotation:
     def test_assigns_id_and_created(self):
         a = new_annotation("box", BOX, 0, "zack")
-        assert len(a.id) == 36 and a.created and a.source == "drawn"
+        assert len(a.id) == 36
+        assert a.created
+        assert a.source == "drawn"
 
     def test_accepted_carries_prediction(self):
         a = new_annotation(
@@ -41,7 +43,8 @@ class TestNewAnnotation:
             prediction_id="abc:3",
             confidence=0.9,
         )
-        assert a.prediction_id == "abc:3" and a.confidence == 0.9
+        assert a.prediction_id == "abc:3"
+        assert a.confidence == 0.9
 
     def test_ids_are_unique(self):
         assert (
@@ -68,7 +71,9 @@ class TestDocument:
         a = new_annotation("polygon", TRI, 1, "z")
         doc.add(a)
         b = doc.replace(a.id, class_id=2)
-        assert b.id == a.id and b.class_id == 2 and doc.get(a.id).class_id == 2
+        assert b.id == a.id
+        assert b.class_id == 2
+        assert doc.get(a.id).class_id == 2
 
     def test_boxes_and_polygons_keep_order(self):
         doc = Document("a.jpg", 100, 200)
@@ -76,7 +81,8 @@ class TestDocument:
         b = new_annotation("box", BOX, 0, "z")
         doc.add(p)
         doc.add(b)
-        assert doc.boxes() == [b] and doc.polygons() == [p]
+        assert doc.boxes() == [b]
+        assert doc.polygons() == [p]
 
     def test_snapshot_restore(self):
         doc = Document("a.jpg", 100, 200)
@@ -138,15 +144,19 @@ class TestRoundTrip:
         d.write_text("0 0.5 0.5 0.2 0.2\n", encoding="utf-8")
         side.write_text("{not json", encoding="utf-8")
         loaded, rejected, moved = load_document("a.jpg", 100, 200, d, s, side)
-        assert rejected == [] and len(loaded.annotations) == 1
+        assert rejected == []
+        assert len(loaded.annotations) == 1
         assert loaded.annotations[0].source == "unknown"
-        assert moved and not side.exists() and Path(moved).exists()
+        assert moved
+        assert not side.exists()
+        assert Path(moved).exists()
 
     def test_empty_document_removes_files(self, tmp_path):
         d, s, side = paths(tmp_path)
         d.write_text("0 0.5 0.5 0.2 0.2\n", encoding="utf-8")
         save_document(Document("a.jpg", 100, 200), d, s, side)
-        assert not d.exists() and not side.exists()
+        assert not d.exists()
+        assert not side.exists()
 
     def test_line_without_record_is_unknown(self, tmp_path):
         d, s, side = paths(tmp_path)
@@ -155,7 +165,9 @@ class TestRoundTrip:
         )
         loaded, _, _ = load_document("a.jpg", 100, 200, d, s, side)
         a = loaded.annotations[0]
-        assert a.source == "unknown" and a.author == "" and len(a.id) == 36
+        assert a.source == "unknown"
+        assert a.author == ""
+        assert len(a.id) == 36
 
     def test_record_without_line_is_dropped(self, tmp_path):
         d, s, side = paths(tmp_path)
