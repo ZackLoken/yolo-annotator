@@ -1770,9 +1770,9 @@ class AnnotateTab:
     def render(self):
         """Redraw the whole canvas: the visible part of the image, then everything over it.
 
-        Over it go the predictions, the visible annotations with their labels,
-        the polygon in progress, the banner, the help, the legend and the snap
-        ring, in that order.
+        Over it go the predictions with the focused item's own annotation, the
+        other visible annotations, the polygon in progress, the banner, the
+        help, the legend and the snap ring, in that order.
         """
         a = self.app
         if a.original_image is None:
