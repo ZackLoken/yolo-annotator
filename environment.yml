@@ -9,4 +9,4 @@ dependencies:
       - torch
       - torchvision
       - ultralytics
-      - -e .[packaging,test,lint]
+      - -e .[packaging,test]
