@@ -1337,10 +1337,9 @@ class YoloLabeler:
             self._record_image_time()
             self._end_session()
             self._save_stats()
-        if self._timer_after_id:
-            self.root.after_cancel(self._timer_after_id)
-        if self._annotate_tab._resize_after_id:
-            self.root.after_cancel(self._annotate_tab._resize_after_id)
+        pending = self.root.tk.call("after", "info")
+        for after_id in self.root.tk.splitlist(pending):
+            self.root.after_cancel(after_id)
         self.root.destroy()
 
     def _confirm_quit_without_saving(self):

@@ -2785,6 +2785,15 @@ class TestAcceptance:
         assert app.document.annotations == []
         app._quit()
 
+    def test_quitting_leaves_no_callback_pending(self, folder):
+        root = new_root()
+        app = YoloLabeler(root)
+        root.update()
+        app._init_folder(str(folder))
+        app._annotate_tab.load_image()
+        app._quit()
+        assert root.tk.splitlist(root.tk.call("after", "info")) == ()
+
     def test_draw_step_navigate_return(self, app):
         tab = app._annotate_tab
         app._select_class_by_id(0)
