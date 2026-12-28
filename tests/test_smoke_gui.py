@@ -2794,6 +2794,19 @@ class TestAcceptance:
         app._quit()
         assert root.tk.splitlist(root.tk.call("after", "info")) == ()
 
+    def test_quitting_closes_the_window_while_a_widgets_own_timer_is_pending(
+        self, folder
+    ):
+        root = new_root()
+        app = YoloLabeler(root)
+        root.update()
+        app._init_folder(str(folder))
+        app._annotate_tab.load_image()
+        app._annotate_tab.canvas.after(60_000, lambda: None)
+        app._quit()
+        with pytest.raises(tk.TclError, match="has been destroyed"):
+            root.winfo_exists()
+
     def test_draw_step_navigate_return(self, app):
         tab = app._annotate_tab
         app._select_class_by_id(0)

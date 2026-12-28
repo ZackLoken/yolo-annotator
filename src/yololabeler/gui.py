@@ -254,7 +254,6 @@ class YoloLabeler:
         )
 
         # GUI-only handles (not part of AppState)
-        self._timer_after_id = None
         self._class_view = None  # what the class widgets last showed
         self._image_elapsed = "0:00"
         # Replaceable so tests can answer these dialogs without opening a
@@ -1337,9 +1336,10 @@ class YoloLabeler:
             self._record_image_time()
             self._end_session()
             self._save_stats()
+        # In Tcl alone: after_cancel deletes a command its widget deletes again.
         pending = self.root.tk.call("after", "info")
         for after_id in self.root.tk.splitlist(pending):
-            self.root.after_cancel(after_id)
+            self.root.tk.call("after", "cancel", after_id)
         self.root.destroy()
 
     def _confirm_quit_without_saving(self):
@@ -1617,9 +1617,7 @@ class YoloLabeler:
             mins, secs = divmod(int(elapsed), 60)
             self._image_elapsed = f"{mins}:{secs:02d}"
             self._apply_title()
-        self._timer_after_id = self.root.after(
-            1000, self._update_timer_display
-        )
+        self.root.after(1000, self._update_timer_display)
 
     # ── Image status & filtering ─────────────────────────────────────────────
     def _load_completed_from_stats(self):
