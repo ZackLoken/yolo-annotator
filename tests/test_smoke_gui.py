@@ -268,8 +268,10 @@ class TestResizeKeepsZoom:
         tab.scale, tab.offset_x, tab.offset_y = 4.0, -999.0, -999.0
         tab._on_canvas_configure(resize_event(800, 500))
         assert tab.scale < 4.0
-        # The fit takes the nearest zoom level, which on a scaled display can overflow the canvas.
+        # A fit takes the zoom level nearest the fit scale, which can be above it and overflow.
         width, height = tab.canvas.winfo_width(), tab.canvas.winfo_height()
+        fit = min(width / app.img_width, height / app.img_height)
+        assert tab.scale == min(tab.zoom_levels, key=lambda z: abs(z - fit))
         assert tab.offset_x == (width - app.img_width * tab.scale) / 2
         assert tab.offset_y == (height - app.img_height * tab.scale) / 2
         assert tab._fit_pending is False
