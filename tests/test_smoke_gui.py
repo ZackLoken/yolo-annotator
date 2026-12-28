@@ -268,8 +268,12 @@ class TestResizeKeepsZoom:
         tab.scale, tab.offset_x, tab.offset_y = 4.0, -999.0, -999.0
         tab._on_canvas_configure(resize_event(800, 500))
         assert tab.scale < 4.0
-        assert tab.offset_x >= 0
-        assert tab.offset_y >= 0
+        # A fit takes the zoom level nearest the fit scale, which can be above it and overflow.
+        width, height = tab.canvas.winfo_width(), tab.canvas.winfo_height()
+        fit = min(width / app.img_width, height / app.img_height)
+        assert tab.scale == min(tab.zoom_levels, key=lambda z: abs(z - fit))
+        assert tab.offset_x == (width - app.img_width * tab.scale) / 2
+        assert tab.offset_y == (height - app.img_height * tab.scale) / 2
         assert tab._fit_pending is False
         scale = tab.scale
         tab._on_canvas_configure(resize_event(900, 500))
@@ -2780,6 +2784,28 @@ class TestAcceptance:
         app._annotate_tab.load_image()
         assert app.document.annotations == []
         app._quit()
+
+    def test_quitting_leaves_no_callback_pending(self, folder):
+        root = new_root()
+        app = YoloLabeler(root)
+        root.update()
+        app._init_folder(str(folder))
+        app._annotate_tab.load_image()
+        app._quit()
+        assert root.tk.splitlist(root.tk.call("after", "info")) == ()
+
+    def test_quitting_closes_the_window_while_a_widgets_own_timer_is_pending(
+        self, folder
+    ):
+        root = new_root()
+        app = YoloLabeler(root)
+        root.update()
+        app._init_folder(str(folder))
+        app._annotate_tab.load_image()
+        app._annotate_tab.canvas.after(60_000, lambda: None)
+        app._quit()
+        with pytest.raises(tk.TclError, match="has been destroyed"):
+            root.winfo_exists()
 
     def test_draw_step_navigate_return(self, app):
         tab = app._annotate_tab
